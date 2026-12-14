@@ -34,6 +34,6 @@ rm -f /www/luci-static/resources/menu-sandwich.js \
     /etc/luci-theme-sandwich.previous-theme /etc/uci-defaults/30_luci-theme-sandwich
 rm -f /tmp/luci-indexcache.*
 rm -rf /tmp/luci-modulecache
-/etc/init.d/rpcd reload
+/etc/init.d/rpcd restart
 rm -rf /usr/share/luci-theme-sandwich
 printf '%s\n' 'Theme removed. Refresh LuCI.'

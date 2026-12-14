@@ -51,7 +51,7 @@ tar -xzf luci-theme-sandwich-0.1.3.tar.gz
 sh luci-theme-sandwich-0.1.3/install.sh
 ```
 
-The installer adds only theme-owned files, registers and selects the theme, saves the previous selection and reloads rpcd. Keep the existing theme installed. Refresh LuCI; use a hard refresh if cached styles remain. No network, Wi-Fi or firewall settings are changed.
+The installer adds only theme-owned files, registers and selects the theme, saves the previous selection and restarts rpcd to register executable status plugins reliably. Keep the existing theme installed. Refresh LuCI; use a hard refresh if cached styles remain. No network, Wi-Fi or firewall settings are changed.
 
 To switch without removing it, use **System → System → Language and Style → Design**. To restore the previous theme and remove the manual installation:
 
@@ -64,7 +64,7 @@ If the web interface cannot load, restore a known installed theme over SSH:
 ```sh
 uci set luci.main.mediaurlbase=/luci-static/bootstrap
 uci commit luci
-/etc/init.d/rpcd reload
+/etc/init.d/rpcd restart
 ```
 
 That recovery command assumes Bootstrap is still installed. The uninstall script checks for a usable fallback before deleting the active theme. Re-running the manual installer updates its files without overwriting the saved previous selection. Reinstall the theme after a firmware upgrade; manual installation does not register files with APK or sysupgrade.

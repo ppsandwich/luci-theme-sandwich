@@ -252,13 +252,13 @@ test('Deco does not turn absent clients or rates into zero and deduplicates roam
   data.nodes[0].clients = [];
   assert.match(deco.render(data).textContent, /No clients in this snapshot/);
 });
-test('Deco stale, partial, error and invalid timestamps suppress rates and current online claims', () => {
+test('Deco stale, partial, error and invalid timestamps suppress rates and retain the delayed-update notice', () => {
   const { deco } = decoPanel();
   for (const patch of [{ state: 'partial' }, { state: 'error' }, { updated_at: null },
     { updated_at: Date.now() / 1000 - 181 }, { nodes_updated_at: Date.now() / 1000 - 901 },
     { updated_at: Date.now() / 1000 + 120 }]) {
     const panel = deco.render({ ...decoSnapshot(), ...patch });
-    assert.match(panel.textContent, /Last reported online/);
+    assert.match(panel.textContent, /Online/);
     assert.doesNotMatch(panel.textContent, /10\.00 Mbit\/s/);
     assert.match(panel.textContent, /rates are hidden/);
   }
@@ -321,9 +321,9 @@ test('mesh topology escapes names, retains roaming reports and labels stale asso
   const result = deco.renderTopology(data);
   assert.equal(result.querySelectorAll('img').length, 0);
   assert.equal(result.querySelectorAll('.sw-mesh-clients li').length, 2);
-  assert.match(result.textContent, /Last reported online/);
-  assert.match(result.textContent, /Last reported offline/);
-  assert.match(result.textContent, /Client associations last reported/);
+  assert.match(result.textContent, /Online/);
+  assert.match(result.textContent, /Offline/);
+  assert.doesNotMatch(result.textContent, /last reported/i);
   assert.doesNotMatch(result.textContent, /Mbit\/s/);
 });
 test('mesh topology distinguishes unknown, empty and unavailable data', () => {
@@ -388,7 +388,7 @@ test('router node labels stale clients and missing sources rather than inventing
   const { include } = overview(), snapshot = decoSnapshot();
   snapshot.state = 'partial';
   let result = include.render([{}, {}, null, null, null, null, snapshot, null]).querySelector('.sw-node-router');
-  assert.match(result.textContent, /1 · Last reported · Partial data/);
+  assert.match(result.textContent, /1 · Partial data/);
   assert.match(result.textContent, /Downloaded—/);
   assert.match(result.textContent, /LAN subnet—/);
   assert.match(result.textContent, /Port statusUnavailable/);
@@ -455,4 +455,11 @@ test('connector spine ends at header centres and updates after disclosure layout
   assert.equal(branches.style.getPropertyValue('--sw-connector-height'), '210px');
   include.render(data);
   assert.equal(observers[0].disconnected, true);
+});
+
+test('overview omits the upstream badge and router explanatory note', () => {
+  const { include } = overview();
+  const result = include.render([{}, {}, [wan(device('wan'))], [], [], [], decoSnapshot(), [], [false]]);
+  assert.equal(result.querySelector('.sw-overview > .sw-health'), null);
+  assert.doesNotMatch(result.textContent, /Clients: unique reported MACs|last reported/i);
 });

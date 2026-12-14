@@ -48,8 +48,8 @@ return baseclass.extend({
 		data.nodes.forEach(function(ap) {
 			var clients = clientsFor(ap), key = mac(ap.mac);
 			var clientStale = stale || ap.online !== true || old(ap.clients_updated_at, number(data.stale_after) ? data.stale_after : 180, now);
-			var online = ap.online === true ? (stale ? _('Last reported online') : _('Online')) :
-				ap.online === false ? (stale ? _('Last reported offline') : _('Offline')) : _('Status unknown');
+			var online = ap.online === true ? _('Online') :
+				ap.online === false ? _('Offline') : _('Status unknown');
 			var attrs = { 'class': 'sw-mesh-ap' };
 			// Clients start collapsed; explicit expansions survive overview polling.
 			if (state[key] === true) attrs.open = '';
@@ -63,7 +63,6 @@ return baseclass.extend({
 			if (clients === null) details.appendChild(E('p', { 'class': 'sw-network-note' }, _('Client associations unavailable.')));
 			else if (!clients.length) details.appendChild(E('p', { 'class': 'sw-network-note' }, clientStale ? _('No clients in the last report.') : _('No clients reported.')));
 			else {
-				if (clientStale) details.appendChild(E('p', { 'class': 'sw-network-note' }, _('Client associations last reported')));
 				var clientList = E('ul', { 'class': 'sw-mesh-clients', tabindex: '0', 'aria-label': _('Clients reported by %s').format(text(ap.name, ap.mac)) });
 				clients.forEach(function(client) {
 					clientList.appendChild(E('li', {}, [E('strong', {}, text(client.name, _('Unnamed device'))),
@@ -104,7 +103,7 @@ return baseclass.extend({
 			data.state === 'partial' ? _('Partial data') : stale ? _('Cached data') : _('Reporting')));
 		var updated = number(data.updated_at) && data.updated_at > 0 ? new Date(data.updated_at * 1000).toLocaleString() : _('Never');
 		panel.appendChild(E('p', { 'class': 'sw-network-note' }, _('Last client update: %s').format(updated) +
-			(stale ? ' · ' + _('Updates are incomplete or delayed. Status is last reported; traffic rates are hidden.') : '')));
+			(stale ? ' · ' + _('Updates are incomplete or delayed; traffic rates are hidden.') : '')));
 		if (!data.nodes.length) {
 			panel.appendChild(E('p', {}, data.state === 'ok' ? _('No Deco access points reported.') : _('No Deco snapshot available yet. Check the monitoring service.')));
 			return panel;
@@ -119,14 +118,13 @@ return baseclass.extend({
 		data.nodes.forEach(function(node, index) {
 			var clients = lists[index], nodeStale = stale || node.online !== true || old(node.clients_updated_at, number(data.stale_after) ? data.stale_after : 180, now);
 			var online = node.online === true ? _('Online') : node.online === false ? _('Offline') : _('Unknown');
-			if (stale) online = node.online === true ? _('Last reported online') : node.online === false ? _('Last reported offline') : _('Unknown');
 			var article = E('article', { 'class': 'sw-deco-node' }, [
 				E('div', { 'class': 'sw-deco-heading' }, [E('h4', {}, text(node.name, text(node.model, _('Access point')))),
 					E('span', { 'class': 'sw-status' + (stale || node.online !== true ? ' sw-down' : '') }, online)]),
 				E('p', { 'class': 'sw-deco-model' }, text(node.model, _('Model unknown')) + (node.role === 'main' ? ' · ' + _('Main Deco') : '')),
 				E('dl', { 'class': 'sw-deco-facts' }, [
 					field(_('IP address'), text(node.ip, '—')),
-					field(_('Clients'), clients === null ? _('Unavailable') : String(clients.length) + (nodeStale ? ' · ' + _('Last reported') : '')),
+					field(_('Clients'), clients === null ? _('Unavailable') : String(clients.length)),
 					field(_('Backhaul'), node.role === 'main' ? _('Main Deco') : Array.isArray(node.backhaul) && node.backhaul.length ? node.backhaul.map(band).join(' + ') : _('Unknown')),
 					field(_('Firmware'), text(node.firmware, '—'))
 				])

@@ -41,6 +41,6 @@ uci set luci.main.mediaurlbase=/luci-static/sandwich
 uci commit luci
 rm -f /tmp/luci-indexcache.*
 rm -rf /tmp/luci-modulecache
-/etc/init.d/rpcd reload
+/etc/init.d/rpcd restart
 printf '%s\n' 'Theme installed and selected. Refresh LuCI (hard refresh if necessary).' \
     'To roll back: sh /usr/share/luci-theme-sandwich/uninstall.sh'

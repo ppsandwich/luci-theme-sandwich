@@ -276,14 +276,14 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sw-paper
 .sw-mesh-aps { display: grid; gap: 12px; }
 .sw-mesh-aps > li { min-width: 0; }
 .sw-mesh-ap { border: 1px solid var(--sw-line); border-radius: 9px; background: var(--sw-paper); }
-.sw-mesh-ap > summary { position: relative; display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 12px; min-height: 44px; }
-.sw-mesh-ap > summary::after { content: '+'; margin-left: auto; color: var(--sw-accent); }
+.sw-mesh-ap > summary { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr) 8rem 16px; align-items: center; gap: 10px; cursor: pointer; padding: 12px; min-height: 44px; }
+.sw-mesh-ap > summary::after { content: '+'; justify-self: end; color: var(--sw-accent); }
 .sw-mesh-ap[open] > summary::after { content: '−'; }
 .sw-mesh-ap .sw-icon { color: var(--sw-accent); flex-shrink: 0; }
 .sw-mesh-identity { display: grid; gap: 4px; min-width: 0; }
 .sw-mesh-identity strong, .sw-mesh-clients strong { font-size: 12px; overflow-wrap: anywhere; }
 .sw-mesh-identity small, .sw-mesh-clients small { font-size: 11px; color: var(--sw-muted); overflow-wrap: anywhere; }
-.sw-mesh-count { font-size: 11px; color: var(--sw-muted); margin-left: auto; white-space: nowrap; }
+.sw-mesh-count { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--sw-accent); text-align: center; overflow-wrap: anywhere; }
 .sw-mesh-ap > .sw-network-note { margin: 8px 12px; font-size: 11px; }
 .sw-mesh-clients { margin: 0 12px 12px 23px; padding-left: 14px; border-left: 1px dashed var(--sw-accent); max-height: 230px; overflow-y: auto; }
 .sw-mesh-clients li { display: grid; gap: 3px; position: relative; padding: 7px 6px; border-bottom: 1px solid var(--sw-line); }
@@ -298,8 +298,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sw-paper
   .sw-topology-with-mesh > .sw-branches > .sw-node::before, .sw-mesh-ap > summary::before { display: none; }
 }
 @media (max-width: 380px) {
-  .sw-mesh-ap > summary { flex-wrap: wrap; }
-  .sw-mesh-count { margin-left: 0; }
+  .sw-mesh-ap > summary { grid-template-columns: 24px minmax(0, 1fr) 16px; }
+  .sw-mesh-ap > summary::after { grid-column: 3; grid-row: 1; }
+  .sw-mesh-count { grid-column: 2; grid-row: 2; text-align: left; }
 }
 
 .sw-node-upstream { align-items: stretch; }

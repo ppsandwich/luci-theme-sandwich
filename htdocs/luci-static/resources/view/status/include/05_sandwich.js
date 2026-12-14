@@ -87,7 +87,7 @@ function reportedClients(snapshot, stations) {
 			ap.clients.forEach(function(client) { if (client) add(client.mac); else partial = true; });
 		});
 	} else if (!snapshot || !['disabled', 'unconfigured'].includes(snapshot.state)) partial = true;
-	return !known ? _('Unavailable') : String(unique.size) + ' · ' + (historical ? _('Last reported') : _('Reported')) + (partial ? ' · ' + _('Partial data') : '');
+	return !known ? _('Unavailable') : String(unique.size) + (historical ? '' : ' · ' + _('Reported')) + (partial ? ' · ' + _('Partial data') : '');
 }
 function routerDetails(hardware, networks, wans, devices, snapshot, stations, counters) {
 	var box = node('router', hardware.hostname || _('Router'), hardware.model || _('Model unavailable'), 'sw-node-router');
@@ -114,7 +114,6 @@ function routerDetails(hardware, networks, wans, devices, snapshot, stations, co
 	field(_('Downloaded'), bytes(counters && counters.rx));
 	field(_('Uploaded'), bytes(counters && counters.tx));
 	box.appendChild(facts);
-	box.appendChild(E('small', { 'class': 'sw-router-note' }, _('Clients: unique reported MACs. Traffic: WAN totals since counters reset.')));
 	return box;
 }
 function svgElement(tag, attrs) {
@@ -174,8 +173,6 @@ return baseclass.extend({
 		var mesh = deco.renderTopology(data[6], this.decoTopologyState);
 		var state = !wanKnown ? _('Unavailable') : active.length ? _('Upstream active') : _('No default route');
 		var rv = E('div', { 'class': 'sw-overview' }, [
-			E('div', { 'class': 'sw-health' }, [
-				E('span', { 'class': 'sw-status' + (active.length ? '' : ' sw-down') }, state)]),
 			E('div', { 'class': 'sw-topology sw-topology-with-mesh', 'role': 'group', 'aria-label': _('Network topology') }, [
 				upstream(data[2], data[3], state),
 				E('div', { 'class': 'sw-topology-line', 'aria-hidden': 'true' }),
