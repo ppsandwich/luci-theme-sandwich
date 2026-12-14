@@ -245,3 +245,23 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sw-paper
 .sw-icon-shield-check { --sw-icon-url: url("icons/shield-check.svg"); }
 .sw-icon-stethoscope { --sw-icon-url: url("icons/stethoscope.svg"); }
 .sw-icon-terminal { --sw-icon-url: url("icons/terminal.svg"); }
+/* Optional Deco cache, using the same surfaces as the router overview. */
+.sw-deco { margin-top: 28px; padding-top: 6px; border-top: 1px solid var(--sw-line); }
+.sw-deco h3, .sw-deco h4 { margin: 0; font-size: 17px; }
+.sw-deco-nodes { display: grid; gap: 16px; margin-top: 18px; }
+.sw-deco-node { min-width: 0; padding: 18px; background: var(--sw-paper); border: 1px solid var(--sw-line); border-radius: 9px; }
+.sw-deco-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.sw-deco-heading h4 { overflow-wrap: anywhere; }
+.sw-deco-model { margin: 5px 0 16px; font-size: 12px; }
+.sw-deco-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; }
+.sw-deco-facts dt { color: var(--sw-muted); font-size: 12px; }
+.sw-deco-facts dd { margin: 5px 0 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.sw-deco-table-scroll { overflow-x: auto; margin-top: 12px; }
+.sw-deco-clients { width: 100%; border-collapse: collapse; font-size: 12px; }
+.sw-deco-clients caption { text-align: left; color: var(--sw-muted); margin-bottom: 10px; }
+.sw-deco-clients th, .sw-deco-clients td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--sw-line); font-variant-numeric: tabular-nums; }
+.sw-deco-clients td { white-space: nowrap; }
+.sw-deco-clients th { font-weight: 500; }
+.sw-deco-clients th span { display: block; min-width: 100px; overflow-wrap: anywhere; }
+.sw-deco-clients small { display: block; color: var(--sw-muted); font-weight: 400; white-space: nowrap; }
+@media (max-width: 800px) { .sw-deco-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sw-deco-node { padding: 14px; } }

@@ -29,6 +29,7 @@ uci commit luci
 rm -rf /www/luci-static/sandwich /usr/share/ucode/luci/template/themes/sandwich \
     /www/luci-static/resources/sandwich /www/luci-static/resources/view/sandwich
 rm -f /www/luci-static/resources/menu-sandwich.js \
+	/usr/share/rpcd/acl.d/luci-theme-sandwich-deco.json \
     /www/luci-static/resources/view/status/include/05_sandwich.js \
     /etc/luci-theme-sandwich.previous-theme /etc/uci-defaults/30_luci-theme-sandwich
 rm -f /tmp/luci-indexcache.*

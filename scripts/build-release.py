@@ -4,7 +4,7 @@ from pathlib import Path
 import gzip, hashlib, io, shutil, tarfile, tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.1.1'
+VERSION = '0.1.2'
 NAME = f'luci-theme-sandwich-{VERSION}'
 out = ROOT / 'dist'
 out.mkdir(exist_ok=True)
@@ -17,6 +17,7 @@ with tempfile.TemporaryDirectory() as tmp:
     shutil.copy2(ROOT / 'scripts/uninstall.sh', payload / 'usr/share/luci-theme-sandwich/uninstall.sh')
     shutil.copy2(ROOT / 'scripts/install.sh', stage / 'install.sh')
     shutil.copy2(ROOT / 'README.md', stage / 'README.md')
+    shutil.copytree(ROOT / 'docs', stage / 'docs')
     raw = io.BytesIO()
     with tarfile.open(fileobj=raw, mode='w', format=tarfile.PAX_FORMAT) as tar:
         for path in sorted(stage.rglob('*')):

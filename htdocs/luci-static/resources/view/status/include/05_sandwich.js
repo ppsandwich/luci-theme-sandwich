@@ -3,6 +3,7 @@
 'require network';
 'require rpc';
 'require sandwich.metrics as metrics';
+'require sandwich.deco as deco';
 
 var board = rpc.declare({ object: 'system', method: 'board', expect: { '': {} } });
 var info = rpc.declare({ object: 'system', method: 'info', expect: { '': {} } });
@@ -31,7 +32,8 @@ return baseclass.extend({
 				return Promise.all(nets.filter(function(net) {
 					return net && ['ap', 'ap-wds'].includes(net.getMode()) && !net.isDisabled();
 				}).map(function(net) { return safe(net.getAssocList()); }));
-			}))
+			})),
+			deco.load()
 		]);
 	},
 
@@ -71,7 +73,7 @@ return baseclass.extend({
 				E('div', { 'class': 'sw-topology-line', 'aria-hidden': 'true' }),
 				E('div', { 'class': 'sw-branches' }, [
 					node('ethernet-port', _('Bridged Ethernet'), data[4] === null ? _('Unavailable') : _('%d of %d links active').format(connected.length, ports.length)),
-					node('wifi', _('Wi-Fi clients'), stationsKnown ? _('%d associated MAC addresses').format(macs.size) : _('Unavailable'))
+					node('wifi', _('Router Wi-Fi clients'), stationsKnown ? _('%d associated MAC addresses').format(macs.size) : _('Unavailable'))
 				])
 			]),
 			E('p', { 'class': 'sw-network-note' }, _('Upstream state reflects routing, not an internet reachability test. Ethernet links are router ports, not downstream device counts.')),
@@ -96,6 +98,8 @@ return baseclass.extend({
 			details.addEventListener('toggle', function() { if (details.isConnected) self.portsOpen = details.open; });
 			rv.appendChild(details);
 		}
+		this.decoState = this.decoState || {};
+		rv.appendChild(deco.render(data[6], this.decoState));
 		return rv;
 	},
 

@@ -1,0 +1,10 @@
+{
+  "luci-theme-sandwich-deco": {
+    "description": "Read cached Deco status for the Sandwich dashboard",
+    "read": {
+      "ubus": {
+        "deco": ["status"]
+      }
+    }
+  }
+}

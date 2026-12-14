@@ -34,7 +34,9 @@ function device(name, rx = 100, tx = 50) {
 function wan(dev, up = true) { return { isUp: () => up, getL3Device: () => dev, getName: () => 'wan' }; }
 function overview(scope = {}) {
   const d = dom();
-  const include = load('view/status/include/05_sandwich.js', { ...d, metrics, rpc: { declare: () => () => Promise.resolve({}) }, network: {}, ...scope });
+  const rpc = { declare: () => () => Promise.resolve({}) };
+  const deco = load('sandwich/deco.js', { ...d, rpc });
+  const include = load('view/status/include/05_sandwich.js', { ...d, metrics, deco, rpc, network: {}, ...scope });
   return { ...d, include };
 }
 
@@ -189,4 +191,108 @@ test('visible navigation pages have distinct, bundled icons including LuCI route
   assert.equal(menu.iconFor('network'), 'network');
   assert.equal(menu.iconFor('vendor-config', 'system', 'Argon Config'), 'palette');
   assert.equal(menu.iconFor('unknown-extension', 'services'), 'puzzle');
+});
+
+function decoPanel(rpc = { declare: () => () => Promise.resolve({}) }) {
+  const d = dom();
+  return { ...d, deco: load('sandwich/deco.js', { ...d, rpc }) };
+}
+function decoSnapshot() {
+  const now = Math.floor(Date.now() / 1000);
+  return { schema_version: 1, state: 'ok', updated_at: now, nodes_updated_at: now,
+    stale_after: 180, topology_stale_after: 900, nodes: [{
+      mac: '02:00:00:00:00:01', name: 'Example office', model: 'XE75Pro', role: 'main',
+      online: true, ip: '192.0.2.10', firmware: 'example', backhaul: [],
+      clients_updated_at: now, clients: [{ mac: '02:00:00:00:01:01', name: 'Example laptop',
+        ip: '192.0.2.20', connection: '5GHz', rx_bytes_per_second: 1250000, tx_bytes_per_second: 0 }]
+    }] };
+}
+test('Deco RPC reads only the optional local status method and recovers after denial', async () => {
+  let fail = true, declaration;
+  const { deco } = decoPanel({ declare: opts => { declaration = opts; return () => fail ? Promise.reject(Error('denied')) : Promise.resolve(decoSnapshot()); } });
+  assert.deepEqual(declaration, { object: 'deco', method: 'status', expect: { '': {} }, reject: true });
+  assert.equal(await deco.load(), null);
+  fail = false;
+  assert.equal((await deco.load()).schema_version, 1);
+});
+test('Deco missing, disabled, unconfigured, malformed and incompatible states are explicit', () => {
+  const { deco } = decoPanel();
+  for (const value of [null, {}]) assert.match(deco.render(value).textContent, /Install and configure/);
+  assert.match(deco.render({ schema_version: 2 }).textContent, /Update required/);
+  for (const state of ['disabled', 'unconfigured']) assert.match(deco.render({ schema_version: 1, state }).textContent, /Enable and configure/);
+  for (const nodes of [null, {}, [null], [{ mac: '__proto__' }]])
+    assert.match(deco.render({ ...decoSnapshot(), nodes }).textContent, /invalid status snapshot/);
+});
+test('Deco renders actual fields and rates, including zero, without interpreting names as HTML', () => {
+  const { deco } = decoPanel(), data = decoSnapshot(), attack = '<img src=x onerror=alert(1)>';
+  data.nodes[0].name = attack; data.nodes[0].clients[0].name = attack;
+  data.nodes[0].role = 'satellite'; data.nodes[0].backhaul = ['5GHz'];
+  data.nodes[0].backhaul_signal_dbm = { '5GHz': -54, '2.4GHz': null };
+  const panel = deco.render(data);
+  assert.equal(panel.querySelectorAll('img').length, 0);
+  assert.ok(panel.textContent.includes(attack));
+  assert.match(panel.textContent, /Reporting/);
+  assert.match(panel.textContent, /10\.00 Mbit\/s/);
+  assert.match(panel.textContent, /0\.00 Mbit\/s/);
+  assert.match(panel.textContent, /5 GHz: -54 dBm/);
+  assert.equal(panel.querySelectorAll('tbody tr').length, 1);
+});
+test('Deco does not turn absent clients or rates into zero and deduplicates roaming clients', () => {
+  const { deco } = decoPanel(), data = decoSnapshot();
+  data.nodes[0].clients[0].rx_bytes_per_second = null;
+  data.nodes.push({ ...data.nodes[0], mac: '02:00:00:00:00:02', clients: [...data.nodes[0].clients] });
+  data.nodes.push({ ...data.nodes[0], mac: '02:00:00:00:00:03', clients: null });
+  let panel = deco.render(data);
+  assert.match(panel.textContent, /1 unique clients/);
+  assert.match(panel.textContent, /Some client lists are unavailable/);
+  assert.equal(panel.querySelector('tbody tr').lastChild.previousSibling.textContent, '—');
+  data.nodes.forEach(n => { n.clients = null; });
+  assert.match(deco.render(data).textContent, /Client counts unavailable/);
+  data.nodes[0].clients = [];
+  assert.match(deco.render(data).textContent, /No clients in this snapshot/);
+});
+test('Deco stale, partial, error and invalid timestamps suppress rates and current online claims', () => {
+  const { deco } = decoPanel();
+  for (const patch of [{ state: 'partial' }, { state: 'error' }, { updated_at: null },
+    { updated_at: Date.now() / 1000 - 181 }, { nodes_updated_at: Date.now() / 1000 - 901 },
+    { updated_at: Date.now() / 1000 + 120 }]) {
+    const panel = deco.render({ ...decoSnapshot(), ...patch });
+    assert.match(panel.textContent, /Last reported online/);
+    assert.doesNotMatch(panel.textContent, /10\.00 Mbit\/s/);
+    assert.match(panel.textContent, /rates are hidden/);
+  }
+  const data = decoSnapshot(); data.nodes[0].clients_updated_at = null;
+  assert.doesNotMatch(deco.render(data).textContent, /10\.00 Mbit\/s/);
+});
+test('Deco unknown fields and invalid client lists stay unavailable', () => {
+  const { deco } = decoPanel(), data = decoSnapshot();
+  data.nodes[0].online = null; data.nodes[0].clients[0].connection = '__proto__';
+  data.nodes[0].clients[0].rx_bytes_per_second = '1250000';
+  data.nodes[0].clients[0].tx_bytes_per_second = -1;
+  const panel = deco.render(data);
+  assert.match(panel.textContent, /Unknown/);
+  assert.doesNotMatch(panel.textContent, /\[object Object\]|Mbit\/s/);
+  data.nodes[0].clients = [null];
+  assert.match(deco.render(data).textContent, /Client counts unavailable/);
+});
+test('Deco disclosure state survives overview DOM replacement', async () => {
+  const { document, deco } = decoPanel(), data = decoSnapshot(), state = {};
+  const panel = deco.render(data, state); document.body.append(panel);
+  const details = panel.querySelector('details'); details.open = true;
+  details.dispatchEvent(new document.defaultView.Event('toggle'));
+  assert.equal(deco.render(data, state).querySelector('details').open, true);
+});
+test('Deco failure does not break native overview loading or rendering', async () => {
+  const { include } = overview({ deco: { load: () => Promise.resolve(null), render: () => dom().E('p', {}, 'Deco unavailable') }, network: {
+    getWANNetworks: () => Promise.resolve([]), getWAN6Networks: () => Promise.resolve([]),
+    getDevices: () => Promise.resolve([]), getWifiNetworks: () => Promise.resolve([])
+  } });
+  const result = include.render(await include.load());
+  assert.match(result.textContent, /Deco unavailable/);
+  assert.match(result.textContent, /No default route/);
+});
+test('Deco dashboard ACL allows only cached status reads', () => {
+  const acl = JSON.parse(fs.readFileSync(path.join(root, 'root/usr/share/rpcd/acl.d/luci-theme-sandwich-deco.json')));
+  assert.deepEqual(acl['luci-theme-sandwich-deco'].read, { ubus: { deco: ['status'] } });
+  assert.equal(acl['luci-theme-sandwich-deco'].write, undefined);
 });
