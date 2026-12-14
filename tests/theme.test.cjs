@@ -19,6 +19,7 @@ function dom(html = '') {
   const document = new JSDOM('<html data-theme="sandwich"><body>' + html + '</body></html>', { url: 'http://router.test/' }).window.document;
   function E(tag, attrs = {}, children = []) {
     if (Array.isArray(tag)) { const f = document.createDocumentFragment(); tag.forEach(n => f.append(n)); return f; }
+    if (attrs.class === 'sw-branches') assert.ok(children.every(child => child != null), 'LuCI branch children must not contain null placeholders');
     const el = document.createElement(tag);
     Object.entries(attrs).forEach(([k, v]) => typeof v === 'function' ? el.addEventListener(k, v) : el.setAttribute(k, v));
     for (const child of Array.isArray(children) ? children : [children]) if (child != null) el.append(child);
@@ -36,7 +37,7 @@ function overview(scope = {}) {
   const d = dom();
   const rpc = { declare: () => () => Promise.resolve({}) };
   const deco = load('sandwich/deco.js', { ...d, rpc });
-  const include = load('view/status/include/05_sandwich.js', { ...d, metrics, deco, rpc, network: {}, ...scope });
+  const include = load('view/status/include/05_sandwich.js', { ...d, metrics, deco, rpc, ...scope, network: { getNetworks: () => Promise.resolve([]), getWifiDevices: () => Promise.resolve([]), ...scope.network } });
   return { ...d, include };
 }
 
@@ -67,7 +68,7 @@ test('missing RPC data renders unavailable rather than invented values', () => {
   const { include } = overview();
   const result = include.render([null, null, null, null, null, null]);
   assert.match(result.textContent, /Unavailable/);
-  assert.match(result.textContent, /Network status unavailable/);
+  assert.match(result.textContent, /UpstreamUnavailable/);
   assert.equal(result.querySelectorAll('.sw-stat dd')[0].textContent, '— Mbit/s');
 });
 test('topology escapes hostnames and counts unique wireless MACs', () => {
@@ -283,7 +284,7 @@ test('Deco disclosure state survives overview DOM replacement', async () => {
   assert.equal(deco.render(data, state).querySelector('details').open, true);
 });
 test('Deco failure does not break native overview loading or rendering', async () => {
-  const { include } = overview({ deco: { load: () => Promise.resolve(null), render: () => dom().E('p', {}, 'Deco unavailable') }, network: {
+  const { include } = overview({ deco: { load: () => Promise.resolve(null), renderTopology: () => dom().E('p', {}, 'Mesh unavailable'), render: () => dom().E('p', {}, 'Deco unavailable') }, network: {
     getWANNetworks: () => Promise.resolve([]), getWAN6Networks: () => Promise.resolve([]),
     getDevices: () => Promise.resolve([]), getWifiNetworks: () => Promise.resolve([])
   } });
@@ -295,4 +296,163 @@ test('Deco dashboard ACL allows only cached status reads', () => {
   const acl = JSON.parse(fs.readFileSync(path.join(root, 'root/usr/share/rpcd/acl.d/luci-theme-sandwich-deco.json')));
   assert.deepEqual(acl['luci-theme-sandwich-deco'].read, { ubus: { deco: ['status'] } });
   assert.equal(acl['luci-theme-sandwich-deco'].write, undefined);
+});
+
+test('main topology includes Deco APs and clients using the existing snapshot', () => {
+  const { include } = overview();
+  const snapshot = decoSnapshot();
+  const result = include.render([{}, {}, [], [], [], [[]], snapshot]);
+  const topology = result.querySelector('.sw-topology');
+  assert.equal(topology.querySelectorAll('.sw-mesh-ap').length, 1);
+  assert.equal(topology.querySelectorAll('.sw-mesh-clients li').length, 1);
+  assert.match(topology.textContent, /Example office/);
+  assert.match(topology.textContent, /Example laptop/);
+  assert.match(topology.textContent, /5 GHz/);
+  assert.equal(topology.querySelector('details').open, false);
+  assert.doesNotMatch(topology.textContent, /Lines show reported associations/);
+  assert.match(topology.textContent, /0 associated MAC addresses/);
+});
+test('mesh topology escapes names, retains roaming reports and labels stale associations', () => {
+  const { deco } = decoPanel(), data = decoSnapshot(), attack = '<img src=x onerror=alert(1)>';
+  data.nodes[0].name = attack;
+  data.nodes[0].clients[0].name = attack;
+  data.nodes.push({ ...data.nodes[0], mac: '02:00:00:00:00:02', online: false });
+  data.state = 'partial';
+  const result = deco.renderTopology(data);
+  assert.equal(result.querySelectorAll('img').length, 0);
+  assert.equal(result.querySelectorAll('.sw-mesh-clients li').length, 2);
+  assert.match(result.textContent, /Last reported online/);
+  assert.match(result.textContent, /Last reported offline/);
+  assert.match(result.textContent, /Client associations last reported/);
+  assert.doesNotMatch(result.textContent, /Mbit\/s/);
+});
+test('mesh topology distinguishes unknown, empty and unavailable data', () => {
+  const { deco } = decoPanel(), data = decoSnapshot();
+  data.nodes[0].clients = null;
+  assert.match(deco.renderTopology(data).textContent, /Clients unknown/);
+  data.nodes[0].clients = [];
+  assert.match(deco.renderTopology(data).textContent, /No clients reported/);
+  for (const invalid of [null, {}, {schema_version: 2}, {...data, nodes: [null]}])
+    assert.match(deco.renderTopology(invalid).textContent, /Mesh data unavailable/);
+  assert.match(deco.renderTopology({state:'disabled'}).textContent, /Monitoring disabled/);
+});
+test('mesh topology remembers expanded and collapsed lists across overview polling', () => {
+  const { include, document } = overview();
+  const data = [{}, {}, [], [], [], [], decoSnapshot()];
+  const first = include.render(data); document.body.append(first);
+  const details = first.querySelector('.sw-mesh-ap');
+  assert.equal(details.open, false);
+  details.open = true;
+  details.dispatchEvent(new document.defaultView.Event('toggle'));
+  assert.equal(include.render(data).querySelector('.sw-mesh-ap').open, true);
+  details.open = false;
+  details.dispatchEvent(new document.defaultView.Event('toggle'));
+  assert.equal(include.render(data).querySelector('.sw-mesh-ap').open, false);
+});
+
+test('upstream topology displays live IPv4 details and all DNS servers safely', () => {
+  const { include } = overview();
+  const dev = { ...device('eth0'), getI18n: () => 'Ethernet Adapter: "eth0"', getMAC: () => '02:00:00:00:00:01' };
+  const net = { ...wan(dev), getI18n: () => 'DHCP client', getIPAddrs: () => ['192.0.2.20/24'],
+    getGatewayAddr: () => '192.0.2.1', getDNSAddrs: () => ['192.0.2.53', '192.0.2.54'], getExpiry: () => 0, getUptime: () => 123 };
+  const panel = include.render([{}, {}, [net, net], [], [], []]).querySelector('.sw-node-upstream');
+  assert.equal(panel.querySelectorAll('.sw-upstream-interface').length, 1);
+  for (const detail of ['DHCP client', '192.0.2.20/24', '192.0.2.1', '192.0.2.53', '192.0.2.54', '0 seconds', '123 seconds', 'Ethernet Adapter: "eth0"', '02:00:00:00:00:01'])
+    assert.ok(panel.textContent.includes(detail), detail);
+  net.getI18n = () => '<img src=x onerror=alert(1)>';
+  assert.equal(include.render([{}, {}, [net], [], [], []]).querySelectorAll('img').length, 0);
+});
+test('upstream topology separates IPv6 data and preserves unknown values', () => {
+  const { include } = overview();
+  const net = { ...wan(null), getIP6Addrs: () => ['2001:db8::2/64'], getGateway6Addr: () => 'fe80::1',
+    getDNS6Addrs: () => ['2001:db8::53'], getIP6Prefixes: () => ['2001:db8:1::/56'], getExpiry: () => -1 };
+  const panel = include.render([{}, {}, [], [net], [], []]).querySelector('.sw-node-upstream');
+  for (const detail of ['IPv6', '2001:db8::2/64', 'fe80::1', '2001:db8::53', '2001:db8:1::/56']) assert.ok(panel.textContent.includes(detail));
+  assert.match(panel.textContent, /Expires:—/);
+  assert.match(panel.textContent, /Connected:—/);
+  assert.match(panel.textContent, /MAC address:—/);
+  assert.equal(include.render([{}, {}, null, null, [], []]).querySelectorAll('.sw-upstream-interface').length, 0);
+});
+
+test('router node deduplicates reported clients and dual-stack WAN totals, and shows LAN subnet and ports', () => {
+  const { include } = overview(), snapshot = decoSnapshot();
+  const wanDev = device('eth0', 1073741824, 2097152), uplink = wan(wanDev);
+  const lan = { getName: () => 'lan', isUp: () => true, getDevice: () => ({getType: () => 'bridge'}), getIPAddrs: () => ['192.0.2.129/25'] };
+  snapshot.nodes.push({...snapshot.nodes[0], mac:'02:00:00:00:00:02'});
+  const result = include.render([{}, {}, [uplink], [uplink], [wanDev, {...device('eth1'), getCarrier: () => false}],
+    [[{mac:'02-00-00-00-01-01'}, {mac:'02:00:00:00:01:02'}]], snapshot, [lan]]).querySelector('.sw-node-router');
+  for (const expected of ['Total clients2 · Reported', '192.0.2.128/25', 'eth01000 Mbit/s', 'eth1No link', 'Downloaded1.00 GiB', 'Uploaded2.00 MiB'])
+    assert.ok(result.textContent.includes(expected), expected);
+});
+test('router node labels stale clients and missing sources rather than inventing totals', () => {
+  const { include } = overview(), snapshot = decoSnapshot();
+  snapshot.state = 'partial';
+  let result = include.render([{}, {}, null, null, null, null, snapshot, null]).querySelector('.sw-node-router');
+  assert.match(result.textContent, /1 · Last reported · Partial data/);
+  assert.match(result.textContent, /Downloaded—/);
+  assert.match(result.textContent, /LAN subnet—/);
+  assert.match(result.textContent, /Port statusUnavailable/);
+  snapshot.nodes[0].clients = null;
+  result = include.render([{}, {}, [], [], [], [null], snapshot]).querySelector('.sw-node-router');
+  assert.match(result.textContent, /Total clientsUnavailable/);
+});
+test('router totals preserve zero counters and do not include upstream addresses as LAN subnets', () => {
+  const { include } = overview(), uplink = {...wan(device('eth0', 0, 0)), getIPAddrs: () => ['192.0.2.20/24']};
+  const result = include.render([{}, {}, [uplink], [], [], [], {state:'disabled'}, [uplink]]).querySelector('.sw-node-router');
+  assert.match(result.textContent, /Total clients0 · Reported/);
+  assert.match(result.textContent, /Downloaded0 B/);
+  assert.match(result.textContent, /Uploaded0 B/);
+  assert.match(result.textContent, /LAN subnet—/);
+});
+
+test('router Wi-Fi branch follows radio state and preserves unknown status', async () => {
+  for (const [radios, visible] of [[[], false], [[false, false], false], [[false, true], true], [[null], true], [null, true]]) {
+    const { include } = overview({ network: {
+      getWANNetworks: () => Promise.resolve([]), getWAN6Networks: () => Promise.resolve([]),
+      getDevices: () => Promise.resolve([]), getWifiNetworks: () => Promise.resolve([]),
+      getWifiDevices: () => radios === null ? Promise.reject(Error('unavailable')) : Promise.resolve(radios.map(up => ({
+        isDisabled: () => false, ubus: () => up
+      })))
+    } });
+    const result = include.render(await include.load());
+    assert.equal(result.textContent.includes('Router Wi-Fi clients'), visible);
+    assert.ok(result.textContent.includes('Bridged Ethernet'));
+    assert.doesNotMatch(result.querySelector('.sw-branches').textContent, /null/);
+  }
+  const { include } = overview({ network: {
+    getWANNetworks: () => Promise.resolve([]), getWAN6Networks: () => Promise.resolve([]),
+    getDevices: () => Promise.resolve([]), getWifiNetworks: () => Promise.resolve([]),
+    getWifiDevices: () => Promise.resolve([{ isDisabled: () => true, ubus: () => null }])
+  } });
+  assert.equal(include.render(await include.load()).textContent.includes('Router Wi-Fi clients'), false);
+});
+
+test('connector spine ends at header centres and updates after disclosure layout changes', () => {
+  const observers = [];
+  class ResizeObserver {
+    constructor(callback) { this.callback = callback; this.targets = []; observers.push(this); }
+    observe(target) { this.targets.push(target); }
+    disconnect() { this.disconnected = true; }
+  }
+  const { include, document } = overview({ ResizeObserver });
+  const data = [{}, {}, [], [], [], [], decoSnapshot(), [], [false]];
+  const result = include.render(data);
+  document.body.append(result);
+  const branches = result.querySelector('.sw-branches');
+  const anchors = branches.querySelectorAll(':scope > .sw-node, .sw-mesh-ap > summary');
+  branches.getBoundingClientRect = () => ({ top: 100, height: 600 });
+  anchors[0].getBoundingClientRect = () => ({ top: 100, height: 80 });
+  anchors[1].getBoundingClientRect = () => ({ top: 200, height: 60 });
+  observers[0].callback();
+  assert.equal(branches.style.getPropertyValue('--sw-connector-top'), '40px');
+  assert.equal(branches.style.getPropertyValue('--sw-connector-height'), '90px');
+  // A larger last client list must not extend the spine below its header.
+  branches.getBoundingClientRect = () => ({ top: 100, height: 900 });
+  observers[0].callback();
+  assert.equal(branches.style.getPropertyValue('--sw-connector-height'), '90px');
+  anchors[1].getBoundingClientRect = () => ({ top: 300, height: 100 });
+  observers[0].callback();
+  assert.equal(branches.style.getPropertyValue('--sw-connector-height'), '210px');
+  include.render(data);
+  assert.equal(observers[0].disconnected, true);
 });

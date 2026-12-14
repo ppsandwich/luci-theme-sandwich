@@ -13,6 +13,110 @@ function icon(name) { return E('i', { 'class': 'sw-icon sw-icon-' + name, 'aria-
 function node(name, title, detail, extra) {
 	return E('div', { 'class': 'sw-node ' + (extra || '') }, [icon(name), E('strong', {}, title), E('small', {}, detail)]);
 }
+function upstream(v4, v6, state) {
+	var entries = [], seen = new Set();
+	[v4, v6].forEach(function(networks, family) {
+		(networks || []).forEach(function(net) {
+			var key = family + ':' + net.getName();
+			if (net.isUp() && !seen.has(key)) { entries.push({ net: net, ipv6: family === 1 }); seen.add(key); }
+		});
+	});
+	var box = node('globe', _('Upstream'), entries.length ? Array.from(new Set(entries.map(function(entry) { return entry.net.getName(); }))).join(', ') : state, 'sw-node-upstream');
+	function value(object, method) { return object && typeof object[method] === 'function' ? object[method]() : null; }
+	function duration(seconds) { return Number.isFinite(seconds) && seconds >= 0 ? '%t'.format(seconds) : '—'; }
+	entries.forEach(function(entry) {
+		var net = entry.net, dev = value(net, 'getL3Device'), facts = E('dl', { 'class': 'sw-upstream-facts' });
+		function field(label, content) {
+			facts.appendChild(E('div', {}, [E('dt', {}, label + ':'), E('dd', {}, typeof content === 'string' && content ? content : '—')]));
+		}
+		function rows(label, values) {
+			if (!Array.isArray(values) || !values.length) field(label, null);
+			else values.forEach(function(item) { field(label, item); });
+		}
+		field(_('Protocol'), value(net, 'getI18n'));
+		rows(_('Address'), value(net, entry.ipv6 ? 'getIP6Addrs' : 'getIPAddrs'));
+		field(_('Gateway'), value(net, entry.ipv6 ? 'getGateway6Addr' : 'getGatewayAddr'));
+		rows(_('DNS'), value(net, entry.ipv6 ? 'getDNS6Addrs' : 'getDNSAddrs'));
+		if (entry.ipv6) {
+			var prefixes = value(net, 'getIP6Prefixes');
+			if (Array.isArray(prefixes) && prefixes.length) rows(_('Prefix delegated'), prefixes);
+		}
+		field(_('Expires'), duration(value(net, 'getExpiry')));
+		field(_('Connected'), duration(value(net, 'getUptime')));
+		field(_('Device'), value(dev, 'getI18n') || value(dev, 'getName'));
+		field(_('MAC address'), value(dev, 'getMAC'));
+		box.appendChild(E('section', { 'class': 'sw-upstream-interface' }, [
+			E('h3', {}, (entry.ipv6 ? _('IPv6') : _('IPv4')) + ' · ' + net.getName()), facts
+		]));
+	});
+	return box;
+}
+function bytes(value) {
+	if (!Number.isFinite(value) || value < 0) return '—';
+	var units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'], index = 0;
+	while (value >= 1024 && index < units.length - 1) { value /= 1024; index++; }
+	return value.toFixed(index ? 2 : 0) + ' ' + units[index];
+}
+function subnet(address) {
+	if (typeof address !== 'string') return null;
+	var parts = address.split('/'), octets = parts[0].split('.').map(Number), prefix = Number(parts[1]);
+	if (parts.length !== 2 || octets.length !== 4 || octets.some(function(n) { return !Number.isInteger(n) || n < 0 || n > 255; }) || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) return null;
+	var ip = octets.reduce(function(n, octet) { return (n << 8) | octet; }, 0);
+	var base = (ip & (prefix ? 0xffffffff << (32 - prefix) : 0)) >>> 0;
+	return [base >>> 24, (base >>> 16) & 255, (base >>> 8) & 255, base & 255].join('.') + '/' + prefix;
+}
+function reportedClients(snapshot, stations) {
+	var unique = new Set(), partial = !Array.isArray(stations), historical = false, known = Array.isArray(stations) && (!stations.length || stations.some(Array.isArray));
+	function add(address) {
+		if (typeof address !== 'string' || !/^(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(address)) { partial = true; return; }
+		unique.add(address.replace(/-/g, ':').toUpperCase());
+	}
+	(stations || []).forEach(function(list) {
+		if (!Array.isArray(list)) { partial = true; return; }
+		list.forEach(function(client) { if (client) add(client.mac); else partial = true; });
+	});
+	if (snapshot && snapshot.schema_version === 1 && ['ok', 'partial', 'error'].includes(snapshot.state) && Array.isArray(snapshot.nodes)) {
+		known = known || (snapshot.state === 'ok' && !snapshot.nodes.length) || snapshot.nodes.some(function(ap) { return ap && Array.isArray(ap.clients); });
+		var now = Date.now() / 1000;
+		function expired(t, limit) { return !Number.isFinite(t) || t <= 0 || t > now + 60 || now - t > limit; }
+		historical = snapshot.state !== 'ok' || expired(snapshot.updated_at, snapshot.stale_after || 180) || expired(snapshot.nodes_updated_at, snapshot.topology_stale_after || 900);
+		partial = partial || snapshot.state !== 'ok';
+		snapshot.nodes.forEach(function(ap) {
+			if (!ap || !Array.isArray(ap.clients)) { partial = true; return; }
+			historical = historical || ap.online !== true || expired(ap.clients_updated_at, snapshot.stale_after || 180);
+			ap.clients.forEach(function(client) { if (client) add(client.mac); else partial = true; });
+		});
+	} else if (!snapshot || !['disabled', 'unconfigured'].includes(snapshot.state)) partial = true;
+	return !known ? _('Unavailable') : String(unique.size) + ' · ' + (historical ? _('Last reported') : _('Reported')) + (partial ? ' · ' + _('Partial data') : '');
+}
+function routerDetails(hardware, networks, wans, devices, snapshot, stations, counters) {
+	var box = node('router', hardware.hostname || _('Router'), hardware.model || _('Model unavailable'), 'sw-node-router');
+	var facts = E('dl', { 'class': 'sw-router-facts' });
+	function field(label, content) { facts.appendChild(E('div', {}, [E('dt', {}, label), E('dd', {}, content)])); }
+	field(_('Total clients'), reportedClients(snapshot, stations));
+	var wanNames = new Set(wans.map(function(net) { return net.getName(); })), subnets = new Set();
+	(networks || []).forEach(function(net) {
+		if (!net.isUp() || wanNames.has(net.getName())) return;
+		var dev = typeof net.getDevice === 'function' ? net.getDevice() : net.getL3Device();
+		if (net.getName() !== 'lan' && (!dev || dev.getType() !== 'bridge')) return;
+		(net.getIPAddrs() || []).forEach(function(address) { var value = subnet(address); if (value) subnets.add(value); });
+	});
+	field(_('LAN subnet'), subnets.size ? Array.from(subnets).join('\n') : '—');
+	var ports = (devices || []).filter(function(dev) { return ['ethernet', 'switch'].includes(dev.getType()); });
+	var portList = E('ul', { 'class': 'sw-router-ports' });
+	ports.forEach(function(port) {
+		var carrier = port.getCarrier(), mbps = port.getSpeed();
+		portList.appendChild(E('li', {}, [E('strong', {}, port.getName()), E('span', {},
+			carrier === false ? _('No link') : carrier !== true ? _('Unknown') :
+			(mbps > 0 ? _('%d Mbit/s').format(mbps) : _('Link up')) + (port.getDuplex() ? ' · ' + port.getDuplex() : ''))]));
+	});
+	field(_('Port status'), ports.length ? portList : _('Unavailable'));
+	field(_('Downloaded'), bytes(counters && counters.rx));
+	field(_('Uploaded'), bytes(counters && counters.tx));
+	box.appendChild(facts);
+	box.appendChild(E('small', { 'class': 'sw-router-note' }, _('Clients: unique reported MACs. Traffic: WAN totals since counters reset.')));
+	return box;
+}
 function svgElement(tag, attrs) {
 	var el = document.createElementNS('http://www.w3.org/2000/svg', tag);
 	Object.keys(attrs).forEach(function(key) { el.setAttribute(key, attrs[key]); });
@@ -21,7 +125,7 @@ function svgElement(tag, attrs) {
 function speed(value) { return Number.isFinite(value) ? value.toFixed(value < 10 ? 2 : 1) : '—'; }
 
 return baseclass.extend({
-	title: _('At a glance'),
+	title: _('Network topology'),
 
 	load: function() {
 		if (!enabled()) return Promise.resolve(null);
@@ -33,7 +137,14 @@ return baseclass.extend({
 					return net && ['ap', 'ap-wds'].includes(net.getMode()) && !net.isDisabled();
 				}).map(function(net) { return safe(net.getAssocList()); }));
 			})),
-			deco.load()
+			deco.load(), safe(network.getNetworks()),
+			safe(network.getWifiDevices().then(function(radios) {
+				return radios.map(function(radio) {
+					if (radio.isDisabled()) return false;
+					var up = radio.ubus('dev', 'up');
+					return typeof up === 'boolean' ? up : null;
+				});
+			}))
 		]);
 	},
 
@@ -59,22 +170,23 @@ return baseclass.extend({
 		if (!rate) this.history = [];
 		else { this.history = (this.history || []).concat(rate).slice(-60); }
 
+		this.decoTopologyState = this.decoTopologyState || {};
+		var mesh = deco.renderTopology(data[6], this.decoTopologyState);
 		var state = !wanKnown ? _('Unavailable') : active.length ? _('Upstream active') : _('No default route');
-		var heading = !wanKnown ? _('Network status unavailable') : active.length ? _('Your network, at a glance.') : _('Check your upstream connection.');
 		var rv = E('div', { 'class': 'sw-overview' }, [
-			E('h2', {}, heading),
-			E('p', {}, _('Live router status. Full system and network details follow below.')),
-			E('div', { 'class': 'sw-health' }, [E('strong', {}, _('Network topology')),
+			E('div', { 'class': 'sw-health' }, [
 				E('span', { 'class': 'sw-status' + (active.length ? '' : ' sw-down') }, state)]),
-			E('div', { 'class': 'sw-topology', 'role': 'group', 'aria-label': _('Network topology') }, [
-				node('globe', _('Upstream'), active.length ? Array.from(new Set(active.map(function(net) { return net.getName(); }))).join(', ') : state),
+			E('div', { 'class': 'sw-topology sw-topology-with-mesh', 'role': 'group', 'aria-label': _('Network topology') }, [
+				upstream(data[2], data[3], state),
 				E('div', { 'class': 'sw-topology-line', 'aria-hidden': 'true' }),
-				node('router', hardware.hostname || _('Router'), hardware.model || _('Model unavailable'), 'sw-node-router'),
+				routerDetails(hardware, data[7], wans, data[4], data[6], data[5], current),
 				E('div', { 'class': 'sw-topology-line', 'aria-hidden': 'true' }),
 				E('div', { 'class': 'sw-branches' }, [
 					node('ethernet-port', _('Bridged Ethernet'), data[4] === null ? _('Unavailable') : _('%d of %d links active').format(connected.length, ports.length)),
-					node('wifi', _('Router Wi-Fi clients'), stationsKnown ? _('%d associated MAC addresses').format(macs.size) : _('Unavailable'))
-				])
+					Array.isArray(data[8]) && data[8].every(function(up) { return up === false; }) ? null :
+						node('wifi', _('Router Wi-Fi clients'), stationsKnown ? _('%d associated MAC addresses').format(macs.size) : _('Unavailable')),
+					mesh
+				].filter(function(branch) { return branch !== null; }))
 			]),
 			E('p', { 'class': 'sw-network-note' }, _('Upstream state reflects routing, not an internet reachability test. Ethernet links are router ports, not downstream device counts.')),
 			E('dl', { 'class': 'sw-stats' }, [
@@ -84,6 +196,25 @@ return baseclass.extend({
 			]),
 			this.chart()
 		]);
+		// Measure header centres after layout; expanded client lists are not endpoints.
+		if (this.connectorObserver) this.connectorObserver.disconnect();
+		var branches = rv.querySelector('.sw-branches');
+		var anchors = Array.from(branches.querySelectorAll(':scope > .sw-node, .sw-mesh-ap > summary'));
+		if (typeof ResizeObserver !== 'undefined') {
+			this.connectorObserver = new ResizeObserver(function() {
+				if (!branches.isConnected || !anchors.length) return;
+				var origin = branches.getBoundingClientRect().top;
+				var centres = anchors.map(function(anchor) {
+					var rect = anchor.getBoundingClientRect();
+					return rect.top + rect.height / 2 - origin;
+				});
+				var first = Math.min.apply(Math, centres), last = Math.max.apply(Math, centres);
+				branches.style.setProperty('--sw-connector-top', first + 'px');
+				branches.style.setProperty('--sw-connector-height', (last - first) + 'px');
+			});
+			this.connectorObserver.observe(branches);
+			anchors.forEach(function(anchor) { this.connectorObserver.observe(anchor); }, this);
+		}
 		if (ports.length) {
 			var self = this, attrs = { 'class': 'sw-disclosure' };
 			if (this.portsOpen) attrs.open = '';

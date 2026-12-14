@@ -129,10 +129,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sw-paper
 .sw-topology-line { height: 1px; background: var(--sw-accent); position: relative; }
 .sw-topology-line span { position: absolute; bottom: 9px; width: 100%; text-align: center; font-size: 10px; color: var(--sw-muted); }
 .sw-branches { display: grid; gap: 16px; }
-.sw-branches .sw-node { background: var(--sw-paper); border: 1px solid var(--sw-line); border-radius: 9px; position: relative; }
-.sw-branches .sw-node::before { content: ''; position: absolute; left: -21px; width: 20px; height: calc(50% + 9px); border-left: 1px solid var(--sw-accent); }
-.sw-branches .sw-node:first-child::before { top: 50%; border-top: 1px solid var(--sw-accent); }
-.sw-branches .sw-node:last-child::before { bottom: 50%; border-bottom: 1px solid var(--sw-accent); }
+.sw-node-upstream, .sw-branches .sw-node { background: var(--sw-paper); border: 1px solid var(--sw-line); border-radius: 9px; position: relative; }
 .sw-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--sw-paper); border: 1px solid var(--sw-line); border-radius: 9px; margin: 18px 0; }
 .sw-stat { padding: 17px 20px; }
 .sw-stat + .sw-stat { border-left: 1px solid var(--sw-line); }
@@ -265,3 +262,66 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sw-paper
 .sw-deco-clients th span { display: block; min-width: 100px; overflow-wrap: anywhere; }
 .sw-deco-clients small { display: block; color: var(--sw-muted); font-weight: 400; white-space: nowrap; }
 @media (max-width: 800px) { .sw-deco-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sw-deco-node { padding: 14px; } }
+
+/* Mesh membership and Deco-reported clients share the main topology diagram. */
+.sw-topology-with-mesh { grid-template-columns: minmax(0, .7fr) 28px minmax(0, .9fr) 32px minmax(0, 2.4fr); }
+.sw-topology-with-mesh > .sw-branches { position: relative; min-width: 0; padding-left: 21px; }
+.sw-topology-with-mesh > .sw-branches::after { content: ''; position: absolute; left: 0; right: auto; top: var(--sw-connector-top, 0px); height: var(--sw-connector-height, 0px); border: 0; border-left: 1px solid var(--sw-accent); pointer-events: none; }
+.sw-topology-with-mesh > .sw-branches > .sw-node::before,
+.sw-mesh-ap > summary::before { content: ''; position: absolute; left: -21px; top: 50%; width: 20px; height: 0; border: 0; border-top: 1px solid var(--sw-accent); pointer-events: none; }
+.sw-mesh-topology { position: relative; min-width: 0; }
+.sw-mesh-topology h3 { margin: 0; font-size: 15px; }
+.sw-mesh-topology > .sw-network-note { font-size: 11px; margin: 8px 0; }
+.sw-mesh-aps, .sw-mesh-clients { list-style: none; padding: 0; margin: 0; }
+.sw-mesh-aps { display: grid; gap: 12px; }
+.sw-mesh-aps > li { min-width: 0; }
+.sw-mesh-ap { border: 1px solid var(--sw-line); border-radius: 9px; background: var(--sw-paper); }
+.sw-mesh-ap > summary { position: relative; display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 12px; min-height: 44px; }
+.sw-mesh-ap > summary::after { content: '+'; margin-left: auto; color: var(--sw-accent); }
+.sw-mesh-ap[open] > summary::after { content: '−'; }
+.sw-mesh-ap .sw-icon { color: var(--sw-accent); flex-shrink: 0; }
+.sw-mesh-identity { display: grid; gap: 4px; min-width: 0; }
+.sw-mesh-identity strong, .sw-mesh-clients strong { font-size: 12px; overflow-wrap: anywhere; }
+.sw-mesh-identity small, .sw-mesh-clients small { font-size: 11px; color: var(--sw-muted); overflow-wrap: anywhere; }
+.sw-mesh-count { font-size: 11px; color: var(--sw-muted); margin-left: auto; white-space: nowrap; }
+.sw-mesh-ap > .sw-network-note { margin: 8px 12px; font-size: 11px; }
+.sw-mesh-clients { margin: 0 12px 12px 23px; padding-left: 14px; border-left: 1px dashed var(--sw-accent); max-height: 230px; overflow-y: auto; }
+.sw-mesh-clients li { display: grid; gap: 3px; position: relative; padding: 7px 6px; border-bottom: 1px solid var(--sw-line); }
+.sw-mesh-clients li::before { content: ''; position: absolute; width: 14px; left: -14px; top: 18px; border-top: 1px dashed var(--sw-accent); }
+.sw-mesh-ap summary:focus-visible, .sw-mesh-clients:focus-visible { outline: 2px solid var(--sw-accent); outline-offset: 3px; }
+@media (max-width: 800px) {
+  .sw-topology-with-mesh { grid-template-columns: 1fr 36px 1.2fr; }
+  .sw-topology-with-mesh > .sw-topology-line:nth-child(4) { display: none; }
+  .sw-topology-with-mesh > .sw-branches { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; margin-top: 18px; padding-top: 16px; border-left: 0; padding-left: 0; }
+  .sw-topology-with-mesh > .sw-branches::before, .sw-topology-with-mesh > .sw-branches::after { display: none; }
+  .sw-topology-with-mesh .sw-mesh-topology { grid-column: 1 / -1; }
+  .sw-topology-with-mesh > .sw-branches > .sw-node::before, .sw-mesh-ap > summary::before { display: none; }
+}
+@media (max-width: 380px) {
+  .sw-mesh-ap > summary { flex-wrap: wrap; }
+  .sw-mesh-count { margin-left: 0; }
+}
+
+.sw-node-upstream { align-items: stretch; }
+.sw-node-upstream > .sw-icon { align-self: center; }
+.sw-upstream-interface { text-align: left; min-width: 0; border-top: 1px solid var(--sw-line); padding-top: 10px; }
+.sw-upstream-interface h3 { font-size: 12px; margin: 0 0 8px; overflow-wrap: anywhere; }
+.sw-upstream-facts { margin: 0; font-size: 12px; }
+.sw-upstream-facts > div { display: flex; flex-wrap: wrap; column-gap: 5px; margin: 6px 0; }
+.sw-upstream-facts dt { font-weight: 600; }
+.sw-upstream-facts dd { margin: 0; overflow-wrap: anywhere; min-width: 0; color: var(--sw-muted); }
+@media (min-width: 801px) {
+  .sw-topology-with-mesh { grid-template-columns: minmax(0, 1.3fr) 24px minmax(0, .8fr) 28px minmax(0, 2fr); }
+}
+
+.sw-router-facts { width: 100%; text-align: left; margin: 4px 0; font-size: 12px; }
+.sw-router-facts > div + div { border-top: 1px solid var(--sw-line); margin-top: 9px; padding-top: 9px; }
+.sw-router-facts dt { font-weight: 600; }
+.sw-router-facts dd { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-line; color: var(--sw-muted); }
+.sw-router-ports { list-style: none; padding: 0; margin: 0; }
+.sw-router-ports li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; padding: 4px 0; }
+.sw-router-ports li strong { font-size: 12px; }
+.sw-node .sw-router-note { font-size: 10px; line-height: 1.5; text-align: left; }
+@media (min-width: 801px) {
+  .sw-topology-with-mesh { grid-template-columns: minmax(0, 1.2fr) 24px minmax(0, 1.2fr) 28px minmax(0, 2fr); }
+}

@@ -4,7 +4,7 @@ from pathlib import Path
 import gzip, hashlib, io, shutil, tarfile, tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.1.2'
+VERSION = '0.1.3'
 NAME = f'luci-theme-sandwich-{VERSION}'
 out = ROOT / 'dist'
 out.mkdir(exist_ok=True)

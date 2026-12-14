@@ -18,9 +18,15 @@ The topology reports **links**, not guessed wired client counts. It does not dis
 
 Unavailable RPC data is labelled as unavailable. Optional statistics follow the router's hardware, installed services and access permissions. Standard LuCI details and actions remain in their native sections. CPU percentage from the mockup is not fabricated; the System section retains the actual 1/5/15-minute load averages. The prototype's static sample data is not shipped.
 
+The upstream node in the main topology shows live protocol, addresses, gateway, DNS servers, lease expiry, connection duration, device and MAC address. IPv4 and IPv6 entries are separate; unknown values display as a dash.
+
+The router node shows unique clients reported by Deco and local Wi-Fi, the IPv4 LAN network/subnet, individual Ethernet port status and cumulative WAN download/upload counters. Roaming and dual-stack duplicates are removed. Missing or stale client sources are labelled; these are reported clients, not a DHCP-lease estimate. Traffic totals reset with the underlying interface counters.
+
 ## Deco monitoring integration
 
-Version 0.1.2 adds the dashboard consumer for the version 1 `deco.status` contract. It shows reported APs, model/firmware, IP addresses, backhaul bands and signal where available, plus client names, addresses, connection bands and rates. Router radio associations remain separate from Deco clients. Expand **Client details** under an AP to inspect its list.
+Version 0.1.3 places Deco access points and their reported clients in the main network topology diagram. Client branches are initially collapsed, can be expanded and retain that choice across polling. Lines represent reported associations, not confirmed physical ports or mesh paths. The detailed Deco panel remains available below.
+
+The dashboard consumes the version 1 `deco.status` contract. It shows reported APs, model/firmware, IP addresses, backhaul bands and signal where available, plus client names, addresses, connection bands and rates. Router radio associations remain separate from Deco clients. Expand **Client details** under an AP to inspect its list.
 
 **The backend package is not included or implemented in this repository.** Copy [the package handover](docs/deco-package-handover.md) into the new package repository. It contains the live-test findings, protocol references, package architecture, exact RPC contract, security requirements and acceptance checks. The live workstation probe confirmed local reads from the XE75 Pro, X55 and X50 Pro; it did not validate an OpenWrt collector.
 
@@ -28,12 +34,12 @@ Without the package, configuration or read permission, the panel shows an unavai
 
 ## Install the release bundle
 
-Build/download `dist/luci-theme-sandwich-0.1.2.tar.gz`. This is an architecture-independent **manual install archive**, not an APK. It requires an existing OpenWrt 25.12.x installation with LuCI and its Status module.
+Build/download `dist/luci-theme-sandwich-0.1.3.tar.gz`. This is an architecture-independent **manual install archive**, not an APK. It requires an existing OpenWrt 25.12.x installation with LuCI and its Status module.
 
 Copy the archive to the router, substituting its address if needed:
 
 ```sh
-scp -O dist/luci-theme-sandwich-0.1.2.tar.gz root@192.168.1.1:/tmp/
+scp -O dist/luci-theme-sandwich-0.1.3.tar.gz root@192.168.1.1:/tmp/
 ssh root@192.168.1.1
 ```
 
@@ -41,8 +47,8 @@ Then, on the router:
 
 ```sh
 cd /tmp
-tar -xzf luci-theme-sandwich-0.1.2.tar.gz
-sh luci-theme-sandwich-0.1.2/install.sh
+tar -xzf luci-theme-sandwich-0.1.3.tar.gz
+sh luci-theme-sandwich-0.1.3/install.sh
 ```
 
 The installer adds only theme-owned files, registers and selects the theme, saves the previous selection and reloads rpcd. Keep the existing theme installed. Refresh LuCI; use a hard refresh if cached styles remain. No network, Wi-Fi or firewall settings are changed.

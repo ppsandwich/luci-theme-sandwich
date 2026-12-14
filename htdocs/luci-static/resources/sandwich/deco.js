@@ -30,6 +30,53 @@ function clientsFor(node) {
 return baseclass.extend({
 	load: function() { return status().catch(function() { return null; }); },
 
+	renderTopology: function(data, state) {
+		state = state || {};
+		var branch = E('section', { 'class': 'sw-mesh-topology', 'aria-label': _('Deco mesh associations') });
+		var valid = data && data.schema_version === 1 && ['ok', 'partial', 'error'].includes(data.state) &&
+			Array.isArray(data.nodes) && data.nodes.every(function(n) { return n && /^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(mac(n.mac)); });
+		if (!valid || !data.nodes.length) {
+			var label = data && data.state === 'disabled' ? _('Monitoring disabled') :
+				data && data.state === 'unconfigured' ? _('Monitoring not configured') : _('Mesh data unavailable');
+			branch.appendChild(E('p', { 'class': 'sw-network-note' }, label));
+			return branch;
+		}
+		var now = Date.now() / 1000;
+		var stale = data.state !== 'ok' || old(data.updated_at, number(data.stale_after) ? data.stale_after : 180, now) ||
+			old(data.nodes_updated_at, number(data.topology_stale_after) ? data.topology_stale_after : 900, now);
+		var list = E('ul', { 'class': 'sw-mesh-aps' });
+		data.nodes.forEach(function(ap) {
+			var clients = clientsFor(ap), key = mac(ap.mac);
+			var clientStale = stale || ap.online !== true || old(ap.clients_updated_at, number(data.stale_after) ? data.stale_after : 180, now);
+			var online = ap.online === true ? (stale ? _('Last reported online') : _('Online')) :
+				ap.online === false ? (stale ? _('Last reported offline') : _('Offline')) : _('Status unknown');
+			var attrs = { 'class': 'sw-mesh-ap' };
+			// Clients start collapsed; explicit expansions survive overview polling.
+			if (state[key] === true) attrs.open = '';
+			var details = E('details', attrs, [E('summary', {}, [
+				E('i', { 'class': 'sw-icon sw-icon-wifi', 'aria-hidden': 'true' }),
+				E('span', { 'class': 'sw-mesh-identity' }, [E('strong', {}, text(ap.name, text(ap.model, _('Access point')))),
+					E('small', {}, text(ap.model, _('Model unknown')) + (ap.role === 'main' ? ' · ' + _('Main Deco') : '') + ' · ' + online)]),
+				E('span', { 'class': 'sw-mesh-count' }, clients === null ? _('Clients unknown') : _('%d clients').format(clients.length))
+			])]);
+			details.addEventListener('toggle', function() { if (details.isConnected) state[key] = details.open; });
+			if (clients === null) details.appendChild(E('p', { 'class': 'sw-network-note' }, _('Client associations unavailable.')));
+			else if (!clients.length) details.appendChild(E('p', { 'class': 'sw-network-note' }, clientStale ? _('No clients in the last report.') : _('No clients reported.')));
+			else {
+				if (clientStale) details.appendChild(E('p', { 'class': 'sw-network-note' }, _('Client associations last reported')));
+				var clientList = E('ul', { 'class': 'sw-mesh-clients', tabindex: '0', 'aria-label': _('Clients reported by %s').format(text(ap.name, ap.mac)) });
+				clients.forEach(function(client) {
+					clientList.appendChild(E('li', {}, [E('strong', {}, text(client.name, _('Unnamed device'))),
+						E('small', {}, band(client.connection) + ' · ' + text(client.ip, mac(client.mac)))]));
+				});
+				details.appendChild(clientList);
+			}
+			list.appendChild(E('li', {}, details));
+		});
+		branch.appendChild(list);
+		return branch;
+	},
+
 	render: function(data, state) {
 		state = state || {};
 		var panel = E('section', { 'class': 'sw-deco', 'aria-label': _('Deco mesh') });

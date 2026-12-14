@@ -5,7 +5,7 @@ import hashlib, subprocess, tarfile, tempfile
 root = Path(__file__).resolve().parents[1]
 def build():
     subprocess.run(['python3', str(root / 'scripts/build-release.py')], check=True)
-archive = root / 'dist/luci-theme-sandwich-0.1.2.tar.gz'
+archive = root / 'dist/luci-theme-sandwich-0.1.3.tar.gz'
 build()
 first = hashlib.sha256(archive.read_bytes()).hexdigest()
 with tempfile.TemporaryDirectory() as tmp:
