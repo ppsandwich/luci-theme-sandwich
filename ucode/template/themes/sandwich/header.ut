@@ -1,0 +1,86 @@
+{#
+ Copyright 2008 Steven Barth <steven@midlink.org>
+ Copyright 2012 David Menting <david@nut-bolt.nl>
+ Copyright 2008-2022 Jo-Philipp Wich <jo@mein.io>
+ Licensed to the public under the Apache License 2.0.
+-#}
+
+{%
+	import { getuid, getspnam } from 'luci.core';
+
+	const boardinfo = ubus.call('system', 'board');
+	const darkpref = null;
+
+	http.prepare_content('text/html; charset=UTF-8');
+-%}
+
+<!DOCTYPE html>
+<html data-theme="sandwich" lang="{{ dispatcher.lang }}" {{ darkpref ? `data-darkmode="${darkpref}"` : '' }}>
+	<head>
+		<meta charset="utf-8">
+		<title>{{ striptags(`${boardinfo.hostname ?? '?'}${dispatched?.title ? ` | ${_(dispatched.title)}` : ''}`) }}</title>
+		<script>
+			(function() {
+				var mode = 'auto';
+				try { mode = localStorage.getItem('luci-sandwich-appearance') || 'auto'; } catch (e) {}
+				document.documentElement.dataset.darkmode = String(mode === 'dark' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches));
+			})();
+		</script>
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="darkreader-lock">
+		<link rel="stylesheet" href="{{ media }}/base.css">
+		<link rel="stylesheet" href="{{ media }}/theme.css">
+		{% if (node?.css): %}
+		<link rel="stylesheet" href="{{ resource }}/{{ node.css }}">
+		{% endif %}
+		{% if (css): %}
+		<style title="text/css">{{ css }}</style>
+		{% endif %}
+		<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
+		<script src="{{ resource }}/cbi.js"></script>
+	</head>
+
+	<body class="lang_{{ dispatcher.lang }} {{ entityencode(striptags(node?.title ?? ''), true) }}" data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
+		{% if (!blank_page): %}
+		<a class="sw-skip" href="#maincontent">{{ _('Skip to content') }}</a>
+		<aside class="sw-sidebar" id="sw-sidebar" aria-label="{{ _('Main navigation') }}">
+			<nav id="sw-navigation"></nav>
+			<div class="sw-device"><strong>{{ entityencode(boardinfo.hostname ?? '?') }}</strong><span>{{ entityencode(boardinfo.model ?? '') }}</span></div>
+		</aside>
+		<header class="sw-toolbar">
+			<button type="button" class="sw-icon-button sw-menu-toggle" id="sw-menu-toggle" aria-controls="sw-sidebar" aria-expanded="false" aria-label="{{ _('Toggle navigation') }}"><i class="sw-icon sw-icon-menu" aria-hidden="true"></i></button>
+			<span class="sw-location">{{ entityencode(boardinfo.hostname ?? '?') }} <span aria-hidden="true">/</span> {{ entityencode(_(dispatched?.title ?? 'Overview')) }}</span>
+			<div id="indicators"></div>
+			<button type="button" class="sw-icon-button" id="sw-appearance" aria-label="{{ _('Change colour scheme') }}"><i class="sw-icon sw-icon-moon" aria-hidden="true"></i></button>
+		</header>
+
+		<div id="maincontent" class="container" tabindex="-1">
+			{% if (getuid() == 0 && getspnam('root')?.pwdp === ''): %}
+				<div class="alert-message warning">
+					<h4>{{ _('No password set!') }}</h4>
+					<p>{{ _('There is no password set on this router. Please configure a root password to protect the web interface.') }}</p>
+					{% if (dispatcher.lookup("admin/system/admin")): %}
+					  <div class="right"><a class="btn" href="{{ dispatcher.build_url("admin/system/admin") }}">{{ _('Go to password configuration...') }}</a></div>
+					{% endif %}
+				</div>
+			{% endif %}
+
+			{% if (boardinfo.rootfs_type == "initramfs"): %}
+				<div class="alert-message warning">
+					<h4>{{ _('System running in recovery (initramfs) mode.') }}</h4>
+					<p>{{ _('No changes to settings will be stored and are lost after rebooting. This mode should only be used to install a firmware upgrade') }}</p>
+					{% if (dispatcher.lookup("admin/system/flash")): %}
+					  <div class="right"><a class="btn" href="{{ dispatcher.build_url("admin/system/flash") }}">{{ _('Go to firmware upgrade...') }}</a></div>
+					{% endif %}
+				</div>
+			{% endif %}
+
+			<noscript>
+				<div class="alert-message warning">
+					<h4>{{ _('JavaScript required!') }}</h4>
+					<p>{{ _('You must enable JavaScript in your browser or LuCI will not work properly.') }}</p>
+				</div>
+			</noscript>
+
+			<div id="tabmenu" style="display:none"></div>
+		{% endif %}

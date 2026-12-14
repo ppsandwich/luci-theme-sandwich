@@ -1,0 +1,9 @@
+This theme includes LuCI Bootstrap compatibility CSS, authentication code and
+adapted ucode templates from the OpenWrt LuCI openwrt-25.12 branch.
+Upstream: https://github.com/openwrt/luci
+Reference commit: a82301f7a96de8fa1e0ec120e63d83d0657477dc
+Retrieved: 2026-12-14
+LuCI portions retain their Apache-2.0 notices. See LICENSE-LuCI.
+Original theme code: GPL-3.0-only (see LICENSE).
+Lucide SVG icons: ISC, with Feather-derived icons under MIT; see LICENSE-Lucide.
+https://lucide.dev/

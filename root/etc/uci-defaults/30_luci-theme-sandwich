@@ -1,0 +1,7 @@
+#!/bin/sh
+# Register without changing the user's active theme.
+uci -q batch <<'UCI'
+set luci.themes.Unbranded=/luci-static/sandwich
+commit luci
+UCI
+exit 0

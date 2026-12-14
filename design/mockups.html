@@ -1,0 +1,274 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LuCI design proposal</title><style>
+:root{--background:transparent;--foreground:#192822;--muted:#64736c;--card:#fff;--border:#dbe2dd;--primary:#166448;--radius:16px;--font-sans:'Segoe UI',Arial,sans-serif}*{box-sizing:border-box}body{margin:0;font-family:var(--font-sans)}button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #c17b21;outline-offset:3px}.controls{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px}.controls button{padding:9px 14px;border:1px solid var(--border);background:var(--card);color:var(--foreground);border-radius:8px}.controls button[aria-pressed=true]{background:var(--primary);color:#fff;border-color:var(--primary)}.shell{--paper:#f2f5f2;--surface:#fff;--ink:#192822;--dim:#56665e;--line:#dce3dd;--green:#176748;--tint:#e7f2eb;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:grid;grid-template-columns:153px 1fr;min-height:680px}.shell.dark{--paper:#111a17;--surface:#19241f;--ink:#edf4ee;--dim:#a6b9ac;--line:#314038;--green:#a1e7bb;--tint:#283e30}.shell.mobile{max-width:390px;margin:auto;grid-template-columns:1fr}.sidebar{padding:23px 15px;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column}.navtitle{font-size:10px;letter-spacing:1.3px;color:var(--dim);margin:21px 10px 8px}.navitem{display:block;width:100%;text-align:left;border:0;background:none;color:var(--dim);padding:10px;border-radius:7px;font-size:12px;margin:2px 0}.navitem.active{background:var(--tint);color:var(--green);font-weight:700}.navitem span{margin-right:9px}.device{margin-top:auto;border-top:1px solid var(--line);padding-top:18px;font-size:11px;line-height:1.8;color:var(--dim)}.device strong{color:var(--ink)}main{padding:0 25px 20px;min-width:0}.top{height:59px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);font-size:11px;color:var(--dim)}.pill{border:1px solid var(--line);padding:5px 8px;border-radius:20px;font-size:10px;color:var(--green);white-space:nowrap}.dot{display:inline-block;width:6px;height:6px;background:var(--green);border-radius:50%;margin-right:5px}.heading{display:flex;justify-content:space-between;align-items:center;margin:27px 0 23px}h1{font-size:29px;line-height:1.1;letter-spacing:-1.3px;margin:0 0 9px;font-weight:650}p{color:var(--dim);font-size:11px;line-height:1.6;margin:0}.eyebrow{font-size:9px;letter-spacing:1.5px;font-weight:650;color:var(--dim);margin-bottom:13px}.connection{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}.connectionhead{display:flex;align-items:center;justify-content:space-between;padding:19px 19px 15px}.connectionhead strong{font-size:16px;letter-spacing:-.4px}.route{display:flex;align-items:center;padding:0 19px 18px;gap:10px;color:var(--dim);font-size:10px}.route .link{height:1px;background:var(--line);flex:1}.route b{font-size:11px;color:var(--ink);font-weight:600}.stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--paper)}.stat{padding:15px 18px}.stat+.stat{border-left:1px solid var(--line)}.label{font-size:10px;color:var(--dim);margin-bottom:7px}.value{font-size:25px;letter-spacing:-1px;font-weight:600;font-variant-numeric:tabular-nums}.unit{font-size:10px;font-weight:400;letter-spacing:0;color:var(--dim)}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:24px 0 14px;font-size:13px;font-weight:650}.sectionhead span{font-size:10px;color:var(--dim);font-weight:400}.chart{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:15px}.legend{font-size:10px;display:flex;justify-content:space-between;color:var(--dim)}.legend b{color:var(--green)}svg{width:100%;height:100px;display:block;margin-top:8px}.axis{display:flex;justify-content:space-between;color:var(--dim);font-size:9px}.resources{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:20px}.resource{font-size:11px}.resource div{display:flex;justify-content:space-between}.resource span{color:var(--dim)}.meter{height:5px;background:var(--line);border-radius:3px;margin-top:9px;overflow:hidden}.meter i{background:var(--green);height:5px;display:block}.foot{margin-top:23px;border-top:1px solid var(--line);padding-top:12px;font-size:9px;color:var(--dim);display:flex;justify-content:space-between}.tabs{display:flex;gap:21px;border-bottom:1px solid var(--line);font-size:11px;color:var(--dim);margin-bottom:20px}.tabs span{padding-bottom:12px}.tabs .selected{border-bottom:2px solid var(--green);color:var(--green);font-weight:700}.form{background:var(--surface);padding:20px;border:1px solid var(--line);border-radius:10px}.form h2{font-size:15px;margin:0 0 6px}.field{display:grid;grid-template-columns:125px 1fr;gap:12px;align-items:start;margin-top:22px;font-size:11px}.field label{padding-top:10px}.input{border:1px solid var(--line);padding:10px 12px;border-radius:6px;background:var(--paper);font-size:11px}.help{font-size:10px;line-height:1.6;margin-top:6px;color:var(--dim)}.notice{margin:20px 0 0;background:var(--tint);border-left:3px solid var(--green);padding:13px;font-size:11px;line-height:1.6}.actions{display:flex;justify-content:space-between;align-items:center;margin-top:22px;gap:12px;font-size:10px;color:var(--dim)}.btn{padding:10px 12px;border:1px solid var(--line);border-radius:6px;font-size:11px;color:var(--ink);background:var(--surface);display:inline-block}.btn.primary{background:var(--green);color:var(--surface);border-color:var(--green);font-weight:650}.mobile .sidebar{display:none}.mobile main{padding:0 18px 20px}.mobile .heading{margin-top:25px}.mobile .stats .stat{padding:14px 10px}.mobile .value{font-size:23px}.mobile .field{grid-template-columns:1fr;gap:0}.mobile .field label{padding:0 0 8px}.mobile .actions{align-items:flex-start;flex-direction:column}[hidden]{display:none!important}@media(max-width:540px){.shell{grid-template-columns:1fr}.sidebar{display:none}main{padding:0 16px 18px}.field{grid-template-columns:1fr;gap:5px}.stat{padding:14px 10px}h1{font-size:27px}}
+.network-map{padding:0 12px 10px}.network-map svg{height:auto;aspect-ratio:500/170;margin:0}.map-title{font:600 12px var(--font-sans);fill:var(--ink)}.map-meta{font:10px var(--font-sans);fill:var(--dim)}.mobile .network-map{padding:0 4px 10px}@media(max-width:540px){.network-map{padding:0 4px 10px}}
+.detail-section{margin-top:30px;scroll-margin-top:16px}.detail-section .sectionhead{font-size:17px;margin-bottom:5px}.section-intro{margin-bottom:14px}.data-list{margin:0;padding:6px 16px;background:var(--surface);border:1px solid var(--line);border-radius:9px}.data-list>div{display:grid;grid-template-columns:minmax(100px,36%) 1fr;gap:15px;padding:11px 0;font-size:11px;line-height:1.6;border-bottom:1px solid var(--line)}.data-list>div:last-child{border:0}.data-list dt{color:var(--dim)}.data-list dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.detail-fold{border:1px solid var(--line);border-radius:9px;background:var(--surface);margin-top:10px;overflow:hidden}.detail-fold summary{padding:15px;font-size:11px;font-weight:650;cursor:pointer}.detail-fold summary:hover{background:var(--tint)}.detail-fold summary:focus-visible{outline:2px solid var(--green);outline-offset:-3px}.detail-fold .data-list{border:0;border-top:1px solid var(--line);border-radius:0}.metric-panel{background:var(--surface);border:1px solid var(--line);padding:0 16px;border-radius:9px}.metric-row{padding:16px 0}.detail-fold>.metric-row{margin:0 16px}.metric-row>div:first-child{display:flex;justify-content:space-between;gap:12px;font-size:11px}.metric-row strong{font-weight:500;font-variant-numeric:tabular-nums;text-align:right}.metric-row small{color:var(--dim);margin-left:5px}.metric-row+.metric-row{border-top:1px solid var(--line)}.jump-links{display:flex;flex-wrap:wrap;gap:7px;margin:28px 0 10px;padding-top:20px;border-top:1px solid var(--line)}.jump-links a{font-size:11px;text-decoration:none;color:var(--green);background:var(--tint);padding:8px 10px;border-radius:6px}.port-strip{display:grid;grid-template-columns:1fr 1fr;gap:12px}.port-strip>div{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:16px;display:grid;gap:9px;font-size:11px}.port-strip b{font-size:15px;color:var(--green)}.port-strip span{color:var(--dim)}.port-strip strong{font-weight:500}.inline-note{padding:10px 15px;font-size:10px;color:var(--dim)}.row-actions{padding:10px 15px;display:flex;gap:8px}.small-heading{font-size:13px;margin:24px 0 0}.source-note{padding:20px 0 0}.source-note a{color:var(--green)}.mobile .data-list>div{grid-template-columns:1fr;gap:3px}.mobile .metric-row>div:first-child{flex-direction:column;gap:5px}.mobile .metric-row strong{text-align:left}@media(max-width:540px){.data-list>div{grid-template-columns:1fr;gap:3px}.metric-row>div:first-child{flex-direction:column;gap:5px}.metric-row strong{text-align:left}}
+.icon{display:inline-block;width:16px;height:16px;margin:0;vertical-align:-3px;flex-shrink:0;stroke:currentColor}.navitem{display:flex;align-items:center;gap:9px}.navitem span{margin:0;display:flex;align-items:center}.navtitle:first-child{margin-top:0}.label .icon{width:12px;height:12px;vertical-align:-2px}.port-strip b .icon{width:20px;height:20px;vertical-align:-4px}.foot{justify-content:flex-end} </style><div class="controls" aria-label="Mockup controls"><button id="overviewBtn" aria-pressed="true" onclick="page(false)">01 · Overview</button><button id="settingsBtn" aria-pressed="false" onclick="page(true)">02 · Wireless settings</button><button id="darkBtn" aria-pressed="false" onclick="toggle('dark',this)">Dark mode</button><button id="mobileBtn" aria-pressed="false" onclick="toggle('mobile',this)">Mobile</button></div><div class="shell" id="shell"><aside class="sidebar"><div class="navtitle">MONITOR</div><button class="navitem active" id="navoverview" onclick="page(false)"><span><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="7" height="9" x="3" y="3" rx="1" />
+  <rect width="7" height="5" x="14" y="3" rx="1" />
+  <rect width="7" height="9" x="14" y="12" rx="1" />
+  <rect width="7" height="5" x="3" y="16" rx="1" />
+</svg>
+</span> Overview</button><div class="navitem"><span><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
+</svg>
+</span> Realtime graphs</div><div class="navitem"><span><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 5h1" />
+  <path d="M3 12h1" />
+  <path d="M3 19h1" />
+  <path d="M8 5h1" />
+  <path d="M8 12h1" />
+  <path d="M8 19h1" />
+  <path d="M13 5h8" />
+  <path d="M13 12h8" />
+  <path d="M13 19h8" />
+</svg>
+</span> System log</div><div class="navtitle">CONFIGURE</div><div class="navitem"><span><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect x="16" y="16" width="6" height="6" rx="1" />
+  <rect x="2" y="16" width="6" height="6" rx="1" />
+  <rect x="9" y="2" width="6" height="6" rx="1" />
+  <path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" />
+  <path d="M12 12V8" />
+</svg>
+</span> Interfaces</div><button class="navitem" id="navsettings" onclick="page(true)"><span><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 20h.01" />
+  <path d="M2 8.82a15 15 0 0 1 20 0" />
+  <path d="M5 12.859a10 10 0 0 1 14 0" />
+  <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+</svg>
+</span> Wireless</button><div class="navitem"><span><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+</svg>
+</span> Firewall</div><div class="navitem"><span><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
+  <circle cx="12" cy="12" r="3" />
+</svg>
+</span> System</div><div class="device"><strong>OpenWrt One</strong><br>OpenWrt 25.12.6<br>192.168.1.1</div></aside><main><header class="top"><span>openwrt <span style="opacity:.5">/</span> <span id="crumb">Status</span></span><span>root <span style="margin-left:10px"><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M17.925 20.056a6 6 0 0 0-11.851.001" />
+  <circle cx="12" cy="11" r="4" />
+  <circle cx="12" cy="12" r="10" />
+</svg>
+</span></span></header><section id="overview"><div class="heading"><div><h1>Your network,<br>at a glance.</h1><p>Everything you need. Right where it belongs.</p></div></div><div class="connection"><div class="connectionhead"><div><div class="eyebrow">INTERNET CONNECTION</div><strong>Connected and ready.</strong></div><span class="pill"><i class="dot"></i>Online</span></div><div class="network-map"><svg viewBox="0 0 500 170" role="img" aria-label="Example topology: Internet connects to OpenWrt One, which connects to 4 wired and 8 wireless devices">
+<g fill="none" stroke="var(--green)" stroke-width="1.5"><path d="M82 82H174M284 82H310V42H339M310 82V124H339"/><circle cx="127" cy="82" r="3" fill="var(--green)"/></g>
+<text x="127" y="69" text-anchor="middle" class="map-meta">1 Gbps</text>
+<g transform="translate(25 35) scale(1.8333333333333333)" fill="none" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="12" cy="12" r="10" />
+  <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+  <path d="M2 12h20" />
+</g><text x="47" y="101" text-anchor="middle" class="map-title">Internet</text><text x="47" y="118" text-anchor="middle" class="map-meta">WAN · Online</text>
+<rect x="174" y="19" width="110" height="126" rx="12" fill="var(--tint)" stroke="var(--line)"/>
+<g transform="translate(205 38) scale(2.0)" fill="none" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <rect width="20" height="8" x="2" y="14" rx="2" />
+  <path d="M6.01 18H6" />
+  <path d="M10.01 18H10" />
+  <path d="M15 10v4" />
+  <path d="M17.84 7.17a4 4 0 0 0-5.66 0" />
+  <path d="M20.66 4.34a8 8 0 0 0-11.31 0" />
+</g><text x="229" y="98" text-anchor="middle" class="map-title">OpenWrt One</text><text x="229" y="115" text-anchor="middle" class="map-meta">192.168.1.1</text><text x="229" y="132" text-anchor="middle" class="map-meta">Router</text>
+<rect x="339" y="14" width="149" height="58" rx="9" fill="var(--paper)" stroke="var(--line)"/>
+<g transform="translate(351 29) scale(1.0)" fill="none" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <rect width="20" height="14" x="2" y="3" rx="2" />
+  <line x1="8" x2="16" y1="21" y2="21" />
+  <line x1="12" x2="12" y1="17" y2="21" />
+</g><text x="387" y="37" class="map-title">Wired</text><text x="387" y="54" class="map-meta">4 devices · LAN</text>
+<rect x="339" y="96" width="149" height="58" rx="9" fill="var(--paper)" stroke="var(--line)"/>
+<g transform="translate(351 111) scale(1.0)" fill="none" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 20h.01" />
+  <path d="M2 8.82a15 15 0 0 1 20 0" />
+  <path d="M5 12.859a10 10 0 0 1 14 0" />
+  <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+</g><text x="387" y="119" class="map-title">Wireless</text><text x="387" y="136" class="map-meta">8 devices · Wi-Fi</text>
+</svg></div><div class="stats"><div class="stat"><div class="label"><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 5v14" />
+  <path d="m19 12-7 7-7-7" />
+</svg>
+ Download</div><div class="value">84.2 <span class="unit">Mbps</span></div></div><div class="stat"><div class="label"><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m5 12 7-7 7 7" />
+  <path d="M12 19V5" />
+</svg>
+ Upload</div><div class="value">12.8 <span class="unit">Mbps</span></div></div><div class="stat"><div class="label">Uptime</div><div class="value">14<span class="unit">d</span> 6<span class="unit">h</span></div></div></div></div><div class="sectionhead">Traffic <span>WAN · Last 5 minutes</span></div><div class="chart"><div class="legend"><span><b>━ Download</b> &nbsp; ┄ Upload</span><span>100 Mbps</span></div><svg viewBox="0 0 500 100" preserveAspectRatio="none" role="img" aria-label="Illustrative WAN traffic: download varies between 20 and 85 Mbps, upload stays near 13 Mbps"><path d="M0 20H500 M0 55H500 M0 90H500" fill="none" stroke="var(--line)"/><path d="M0 72L20 73L35 60L55 65L75 52L92 59L110 33L127 45L140 40L155 55L172 46L188 53L205 26L220 35L238 30L252 42L268 31L283 43L300 19L316 27L330 22L348 40L363 33L380 41L396 18L410 25L428 19L445 32L462 18L480 23L500 15V100H0Z" fill="var(--tint)"/><path d="M0 72L20 73L35 60L55 65L75 52L92 59L110 33L127 45L140 40L155 55L172 46L188 53L205 26L220 35L238 30L252 42L268 31L283 43L300 19L316 27L330 22L348 40L363 33L380 41L396 18L410 25L428 19L445 32L462 18L480 23L500 15" fill="none" stroke="var(--green)" stroke-width="2"/><path d="M0 93L40 91L70 94L110 87L140 89L180 90L220 86L260 89L300 84L340 86L380 87L420 82L460 85L500 87" fill="none" stroke="var(--dim)" stroke-width="1.5" stroke-dasharray="4 3"/></svg><div class="axis"><span>5 min ago</span><span>3 min</span><span>1 min</span><span>Now</span></div></div><div class="resources"><div class="resource"><div>CPU usage <span>8%</span></div><div class="meter"><i style="width:8%"></i></div></div><div class="resource"><div>Memory <span>256 / 1024 MiB</span></div><div class="meter"><i style="width:25%"></i></div></div></div><nav class="jump-links" aria-label="Overview sections"><a href="#detail-system">System</a><a href="#detail-memory">Memory</a><a href="#detail-storage">Storage</a><a href="#detail-ports">Ports</a><a href="#detail-network">Network</a><a href="#detail-wireless">Wireless</a><a href="#detail-leases">Leases</a></nav><section class="detail-section" id="detail-system"><div class="sectionhead">System</div><p class="section-intro">Identity, software and operating state.</p><dl class="data-list"><div><dt>Hostname</dt><dd>openwrt</dd></div><div><dt>Model</dt><dd>OpenWrt One</dd></div><div><dt>Architecture</dt><dd>MediaTek MT7981B</dd></div><div><dt>Target platform</dt><dd>mediatek/filogic</dd></div><div><dt>Firmware version</dt><dd>OpenWrt 25.12.6 / LuCI revision shown here</dd></div><div><dt>Kernel version</dt><dd>Shown from the installed firmware</dd></div><div><dt>Local time</dt><dd>14 Dec 2026, 3:24:18 pm AEDT</dd></div><div><dt>Uptime</dt><dd>14 days, 6 hours, 32 minutes</dd></div><div><dt>Load average · 1 / 5 / 15 min</dt><dd>0.08 / 0.12 / 0.09</dd></div></dl></section><section class="detail-section" id="detail-memory"><div class="sectionhead">Memory</div><p class="section-intro">Exact values remain visible alongside proportional bars.</p><div class="metric-panel"><div class="metric-row"><div><span>Total available</span><strong>880 / 1024 MiB <small>85.9%</small></strong></div><div class="meter"><i style="width:85.9375%"></i></div></div><div class="metric-row"><div><span>Used</span><strong>256 / 1024 MiB <small>25.0%</small></strong></div><div class="meter"><i style="width:25.0%"></i></div></div><div class="metric-row"><div><span>Buffered</span><strong>16 / 1024 MiB <small>1.6%</small></strong></div><div class="meter"><i style="width:1.5625%"></i></div></div><div class="metric-row"><div><span>Cached</span><strong>112 / 1024 MiB <small>10.9%</small></strong></div><div class="meter"><i style="width:10.9375%"></i></div></div></div><details class="detail-fold"><summary>Swap · shown when configured</summary><div class="metric-row"><div><span>Swap free</span><strong>240 / 256 MiB <small>93.8%</small></strong></div><div class="meter"><i style="width:93.75%"></i></div></div></details></section><section class="detail-section" id="detail-storage"><div class="sectionhead">Storage</div><p class="section-intro">Persistent storage, temporary space and additional mounts.</p><div class="metric-panel"><div class="metric-row"><div><span>Disk space · used</span><strong>42 / 96 MiB <small>43.8%</small></strong></div><div class="meter"><i style="width:43.75%"></i></div></div><div class="metric-row"><div><span>Temp space · used</span><strong>8 / 512 MiB <small>1.6%</small></strong></div><div class="meter"><i style="width:1.5625%"></i></div></div></div><details class="detail-fold"><summary>Additional mounts · example</summary><div class="metric-row"><div><span>/dev/sda1 · /mnt/data</span><strong>12 / 64 GiB <small>18.8%</small></strong></div><div class="meter"><i style="width:18.75%"></i></div></div></details></section><section class="detail-section" id="detail-ports"><div class="sectionhead">Ports</div><p class="section-intro">Link state at a glance; counters remain available for every port.</p><div class="port-strip"><div><b><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M10 8v1" />
+  <path d="M14 8v1" />
+  <path d="M18 8v1" />
+  <path d="M19 17a2 2 0 0 0-1.765 1.059l-.47.882A2 2 0 0 1 15 20H9a2 2 0 0 1-1.765-1.059l-.47-.882A2 2 0 0 0 5 17H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2z" />
+  <path d="M6 8v1" />
+</svg>
+ LAN</b><span>Connected</span><strong>1 Gbit/s · Full</strong></div><div><b><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M10 8v1" />
+  <path d="M14 8v1" />
+  <path d="M18 8v1" />
+  <path d="M19 17a2 2 0 0 0-1.765 1.059l-.47.882A2 2 0 0 1 15 20H9a2 2 0 0 1-1.765-1.059l-.47-.882A2 2 0 0 0 5 17H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2z" />
+  <path d="M6 8v1" />
+</svg>
+ WAN</b><span>Connected</span><strong>1 Gbit/s · Full</strong></div></div><details class="detail-fold"><summary>LAN · traffic and diagnostics</summary><dl class="data-list"><div><dt>Link</dt><dd>Connected · 1000 Mbit/s · Full duplex</dd></div><div><dt>Network / zone</dt><dd>lan / LAN</dd></div><div><dt>Received bytes</dt><dd>2.40 GiB</dd></div><div><dt>Received packets</dt><dd>2,145,038</dd></div><div><dt>Received multicast</dt><dd>1,208</dd></div><div><dt>Receive errors</dt><dd>0</dd></div><div><dt>Receive dropped</dt><dd>3</dd></div><div><dt>Transmitted bytes</dt><dd>7.82 GiB</dd></div><div><dt>Transmitted packets</dt><dd>6,320,810</dd></div><div><dt>Transmit errors</dt><dd>0</dd></div><div><dt>Transmit dropped</dt><dd>0</dd></div><div><dt>Collisions seen</dt><dd>0</dd></div></dl></details><details class="detail-fold"><summary>WAN · traffic and diagnostics</summary><dl class="data-list"><div><dt>Link</dt><dd>Connected · 1000 Mbit/s · Full duplex</dd></div><div><dt>Network / zone</dt><dd>wan / WAN</dd></div><div><dt>Received bytes</dt><dd>2.40 GiB</dd></div><div><dt>Received packets</dt><dd>2,145,038</dd></div><div><dt>Received multicast</dt><dd>1,208</dd></div><div><dt>Receive errors</dt><dd>0</dd></div><div><dt>Receive dropped</dt><dd>3</dd></div><div><dt>Transmitted bytes</dt><dd>7.82 GiB</dd></div><div><dt>Transmitted packets</dt><dd>6,320,810</dd></div><div><dt>Transmit errors</dt><dd>0</dd></div><div><dt>Transmit dropped</dt><dd>0</dd></div><div><dt>Collisions seen</dt><dd>0</dd></div></dl></details><details class="detail-fold"><summary>PoE · shown on supported hardware</summary><dl class="data-list"><div><dt>Status</dt><dd>Delivering power</dd></div><div><dt>Power</dt><dd>4.2 W</dd></div><div><dt>Class</dt><dd>3</dd></div><div><dt>Limit</dt><dd>15.4 W</dd></div></dl><p class="inline-note">Illustrates optional PoE fields; not a capability claim for this router.</p></details></section><section class="detail-section" id="detail-network"><div class="sectionhead">Network</div><p class="section-intro">Every upstream address, DNS server and delegated prefix is retained.</p><div class="metric-panel"><div class="metric-row"><div><span>Active connections</span><strong>342 / 16384 connections <small>2.1%</small></strong></div><div class="meter"><i style="width:2.08740234375%"></i></div></div></div><details class="detail-fold" open><summary>IPv4 upstream · Connected</summary><dl class="data-list"><div><dt>Protocol</dt><dd>DHCP client</dd></div><div><dt>Address</dt><dd>192.0.2.12/24</dd></div><div><dt>Gateway</dt><dd>192.0.2.1</dd></div><div><dt>DNS</dt><dd>192.0.2.53 · 192.0.2.54</dd></div><div><dt>Expires</dt><dd>11 hours, 42 minutes</dd></div><div><dt>Connected</dt><dd>14 days, 6 hours, 30 minutes</dd></div><div><dt>Device</dt><dd>Ethernet adapter · eth1</dd></div><div><dt>MAC address</dt><dd>02:00:00:00:00:01</dd></div></dl></details><details class="detail-fold" open><summary>IPv6 upstream · Connected</summary><dl class="data-list"><div><dt>Protocol</dt><dd>DHCPv6 client</dd></div><div><dt>Prefix delegated</dt><dd>2001:db8:1200::/56</dd></div><div><dt>Address</dt><dd>2001:db8::12/64</dd></div><div><dt>Gateway</dt><dd>fe80::1</dd></div><div><dt>DNS</dt><dd>2001:db8::53 · 2001:db8::54</dd></div><div><dt>Expires</dt><dd>11 hours, 42 minutes</dd></div><div><dt>Connected</dt><dd>14 days, 6 hours, 30 minutes</dd></div><div><dt>Device</dt><dd>Ethernet adapter · eth1</dd></div><div><dt>MAC address</dt><dd>02:00:00:00:00:01</dd></div><div><dt>DHCPv6 statistics</dt><dd>Solicit 1 · Advertise 1 · Request 1 · Reply 15 · Renew 14</dd></div></dl></details><details class="detail-fold"><summary>DSL · shown on supported hardware</summary><dl class="data-list"><div><dt>Line state</dt><dd>Showtime</dd></div><div><dt>Line mode</dt><dd>VDSL2</dd></div><div><dt>Line uptime</dt><dd>2 days, 4 hours</dd></div><div><dt>Data rate · downstream / upstream</dt><dd>80 / 20 Mbit/s</dd></div><div><dt>Noise margin · downstream / upstream</dt><dd>6.2 / 6.4 dB</dd></div></dl><p class="inline-note">Illustrative DSL values; this section appears only when supported.</p></details></section><section class="detail-section" id="detail-wireless"><div class="sectionhead">Wireless</div><p class="section-intro">Radio health and network details, followed by associated stations.</p><details class="detail-fold" open><summary>5 GHz · radio1 · 5 stations</summary><dl class="data-list"><div><dt>Type</dt><dd>MediaTek MT7981 · 802.11ax</dd></div><div><dt>Bitrate</dt><dd>1201 Mbit/s</dd></div><div><dt>Channel</dt><dd>36 (5.180 GHz)</dd></div><div><dt>Country code</dt><dd>AU</dd></div><div><dt>Noise</dt><dd>−95 dBm</dd></div><div><dt>TX power</dt><dd>20 dBm</dd></div><div><dt>SSID</dt><dd>Home Wi-Fi</dd></div><div><dt>Mode</dt><dd>Access Point</dd></div><div><dt>BSSID</dt><dd>02:00:00:00:01:01</dd></div><div><dt>Encryption</dt><dd>WPA3-SAE</dd></div><div><dt>Associations</dt><dd>5</dd></div><div><dt>Signal / quality</dt><dd>−48 dBm / 92%</dd></div><div><dt>WPS status</dt><dd>Disabled</dd></div></dl></details><details class="detail-fold"><summary>2.4 GHz · radio0 · 3 stations</summary><dl class="data-list"><div><dt>Type</dt><dd>MediaTek MT7981 · 802.11ax</dd></div><div><dt>Bitrate</dt><dd>574 Mbit/s</dd></div><div><dt>Channel</dt><dd>6 (2.437 GHz)</dd></div><div><dt>Country code</dt><dd>AU</dd></div><div><dt>Noise</dt><dd>−92 dBm</dd></div><div><dt>TX power</dt><dd>20 dBm</dd></div><div><dt>SSID</dt><dd>Home Wi-Fi</dd></div><div><dt>Mode</dt><dd>Access Point</dd></div><div><dt>BSSID</dt><dd>02:00:00:00:02:01</dd></div><div><dt>Encryption</dt><dd>WPA3-SAE</dd></div><div><dt>Associations</dt><dd>3</dd></div><div><dt>Signal / quality</dt><dd>−57 dBm / 78%</dd></div><div><dt>WPS status</dt><dd>Disabled</dd></div></dl></details><h3 class="small-heading">Associated stations</h3><p class="inline-note">One example row shown; the live view will list every station.</p><details class="detail-fold" open><summary>Laptop · −48 dBm · RX 1201 / TX 960.8 Mbit/s</summary><dl class="data-list"><div><dt>Network</dt><dd>Home Wi-Fi · radio1</dd></div><div><dt>MAC address</dt><dd>02:00:00:00:10:01</dd></div><div><dt>Host</dt><dd>laptop · 192.168.1.101</dd></div><div><dt>Signal / noise</dt><dd>−48 / −95 dBm</dd></div><div><dt>SNR</dt><dd>47 dB</dd></div><div><dt>RX rate</dt><dd>1201 Mbit/s · 80 MHz · HE-MCS 11 · HE-NSS 2 · HE-GI 0</dd></div><div><dt>TX rate</dt><dd>960.8 Mbit/s · 80 MHz · HE-MCS 9 · HE-NSS 2 · HE-GI 0</dd></div></dl><div class="row-actions"><span class="btn">Disconnect</span><span class="btn">Add to MAC filter</span></div></details></section><section class="detail-section" id="detail-leases"><div class="sectionhead">Leases</div><p class="section-intro">IPv4 and IPv6 leases remain separate. One example of each is shown.</p><details class="detail-fold" open><summary>Active DHCPv4 leases · example</summary><dl class="data-list"><div><dt>Interface</dt><dd>lan</dd></div><div><dt>Hostname</dt><dd>laptop</dd></div><div><dt>IPv4 address</dt><dd>192.168.1.101</dd></div><div><dt>MAC address</dt><dd>02:00:00:00:10:01</dd></div><div><dt>DUID</dt><dd>0004a1b2c3d4e5f60123456789abcdef0123</dd></div><div><dt>IAID</dt><dd>00000001</dd></div><div><dt>Remaining time</dt><dd>11 hours, 24 minutes</dd></div></dl><div class="row-actions"><span class="btn">Reserve IP</span></div></details><details class="detail-fold" open><summary>Active DHCPv6 leases · example</summary><dl class="data-list"><div><dt>Interface</dt><dd>lan</dd></div><div><dt>Hostname</dt><dd>laptop</dd></div><div><dt>IPv6 addresses</dt><dd>2001:db8:1200::101 · fd00::101</dd></div><div><dt>DUID</dt><dd>0004a1b2c3d4e5f60123456789abcdef0123</dd></div><div><dt>IAID</dt><dd>00000001</dd></div><div><dt>Remaining time</dt><dd>11 hours, 24 minutes</dd></div></dl><div class="row-actions"><span class="btn">Reserve IP</span></div></details></section><p class="inline-note source-note">Coverage reference: <a href="https://github.com/openwrt/luci/tree/openwrt-25.12/modules/luci-mod-status/htdocs/luci-static/resources/view/status/include">LuCI 25.12 overview modules</a>. All values are illustrative. Optional fields follow hardware, service and permission availability. Installed extensions retain their own status sections.</p></section><section id="settings" hidden><div class="heading"><div><div class="eyebrow">NETWORK / WIRELESS</div><h1>Make yourself<br>at home.</h1><p>Configure your wireless network.</p></div></div><div class="tabs"><span class="selected">General setup</span><span>Wireless security</span><span>Advanced</span></div><div class="form"><h2>Home network</h2><p>radio1 · 5 GHz · Wi-Fi 6</p><div class="field"><label>Network name</label><div><div class="input">Home Wi-Fi</div><div class="help">The name shown when devices join your Wi-Fi.</div></div></div><div class="field"><label>Operating mode</label><div class="input">Access Point <span style="float:right"><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m6 9 6 6 6-6" />
+</svg>
+</span></div></div><div class="field"><label>Channel</label><div><div class="input">Auto <span style="float:right"><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m6 9 6 6 6-6" />
+</svg>
+</span></div><div class="help">Current channel: 36 (5.180 GHz)</div></div></div><div class="field"><label>Channel width</label><div class="input">80 MHz <span style="float:right"><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m6 9 6 6 6-6" />
+</svg>
+</span></div></div><div class="field"><label>Country code</label><div class="input">AU — Australia <span style="float:right"><svg class="icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m6 9 6 6 6-6" />
+</svg>
+</span></div></div></div><div class="notice"><strong>Changes are not applied yet.</strong><br>Applying wireless changes may briefly disconnect your devices.</div><div class="actions"><span>2 unsaved changes</span><div><span class="btn">Reset</span> <span class="btn">Save</span> <span class="btn primary">Save &amp; Apply</span></div></div></section><footer class="foot"><span>Design proposal · Sample data</span></footer></main></div><script>function page(settings){document.getElementById('overview').hidden=settings;document.getElementById('settings').hidden=!settings;document.getElementById('crumb').textContent=settings?'Network / Wireless':'Status';for(const [id,active] of [['overviewBtn',!settings],['settingsBtn',settings]])document.getElementById(id).setAttribute('aria-pressed',active);document.getElementById('navoverview').classList.toggle('active',!settings);document.getElementById('navsettings').classList.toggle('active',settings)}function toggle(name,button){const active=document.getElementById('shell').classList.toggle(name);button.setAttribute('aria-pressed',active)}</script></html>
