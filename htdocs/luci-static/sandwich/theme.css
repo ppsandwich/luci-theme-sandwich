@@ -216,3 +216,32 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sw-paper
 
 /* Do not clip native port diagnostic tooltips on desktop. */
 @media (min-width: 801px) { .cbi-section, .cbi-tblsection { overflow: visible; } }
+
+.sw-icon-archive { --sw-icon-url: url("icons/archive.svg"); }
+.sw-icon-blocks { --sw-icon-url: url("icons/blocks.svg"); }
+.sw-icon-book-open { --sw-icon-url: url("icons/book-open.svg"); }
+.sw-icon-calendar-clock { --sw-icon-url: url("icons/calendar-clock.svg"); }
+.sw-icon-chart-no-axes-combined { --sw-icon-url: url("icons/chart-no-axes-combined.svg"); }
+.sw-icon-cloud-download { --sw-icon-url: url("icons/cloud-download.svg"); }
+.sw-icon-cpu { --sw-icon-url: url("icons/cpu.svg"); }
+.sw-icon-gauge { --sw-icon-url: url("icons/gauge.svg"); }
+.sw-icon-git-branch { --sw-icon-url: url("icons/git-branch.svg"); }
+.sw-icon-hard-drive { --sw-icon-url: url("icons/hard-drive.svg"); }
+.sw-icon-key-round { --sw-icon-url: url("icons/key-round.svg"); }
+.sw-icon-lightbulb { --sw-icon-url: url("icons/lightbulb.svg"); }
+.sw-icon-list-ordered { --sw-icon-url: url("icons/list-ordered.svg"); }
+.sw-icon-log-out { --sw-icon-url: url("icons/log-out.svg"); }
+.sw-icon-package { --sw-icon-url: url("icons/package.svg"); }
+.sw-icon-paintbrush { --sw-icon-url: url("icons/paintbrush.svg"); }
+.sw-icon-palette { --sw-icon-url: url("icons/palette.svg"); }
+.sw-icon-power { --sw-icon-url: url("icons/power.svg"); }
+.sw-icon-puzzle { --sw-icon-url: url("icons/puzzle.svg"); }
+.sw-icon-radio-tower { --sw-icon-url: url("icons/radio-tower.svg"); }
+.sw-icon-rotate-cw { --sw-icon-url: url("icons/rotate-cw.svg"); }
+.sw-icon-route { --sw-icon-url: url("icons/route.svg"); }
+.sw-icon-scroll-text { --sw-icon-url: url("icons/scroll-text.svg"); }
+.sw-icon-server { --sw-icon-url: url("icons/server.svg"); }
+.sw-icon-shield-ban { --sw-icon-url: url("icons/shield-ban.svg"); }
+.sw-icon-shield-check { --sw-icon-url: url("icons/shield-check.svg"); }
+.sw-icon-stethoscope { --sw-icon-url: url("icons/stethoscope.svg"); }
+.sw-icon-terminal { --sw-icon-url: url("icons/terminal.svg"); }

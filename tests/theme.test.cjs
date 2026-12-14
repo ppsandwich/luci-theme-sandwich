@@ -159,3 +159,34 @@ test('native status implementations are not overridden', () => {
   assert.deepEqual(fs.readdirSync(path.join(resources, 'view/status/include')), ['05_sandwich.js']);
   assert.equal(fs.existsSync(path.join(resources, 'view/status/index.js')), false);
 });
+test('visible navigation pages have distinct, bundled icons including LuCI route aliases', () => {
+  const menu = load('menu-sandwich.js', { ui: {} });
+  const pages = [
+    ['overview','status','layout-dashboard'], ['routes','status','route'],
+    ['nftables','status','shield-check'], ['logs','status','scroll-text'],
+    ['processes','status','cpu'], ['realtime','status','chart-no-axes-combined'],
+    ['system','system','server'], ['admin','system','key-round'],
+    ['footstrap','system','paintbrush'], ['software','system','package'],
+    ['startup','system','power'], ['crontab','system','calendar-clock'],
+    ['attendedsysupgrade','system','cloud-download'], ['leds','system','lightbulb'],
+    ['flash','system','archive'], ['argon-config','system','palette'],
+    ['reboot','system','rotate-cw'], ['ddns','services','globe'],
+    ['adblock','services','shield-ban'], ['network','network','ethernet-port'],
+    ['dhcp','network','list-ordered'], ['dns','network','book-open'],
+    ['diagnostics','network','stethoscope'], ['sqm','network','gauge']
+  ];
+  const css = fs.readFileSync(path.join(root, 'htdocs/luci-static/sandwich/theme.css'), 'utf8');
+  for (const [name, parent, expected] of pages) {
+    const actual = menu.iconFor(name, parent);
+    assert.equal(actual, expected, `${parent}/${name}`);
+    assert.ok(css.includes(`.sw-icon-${actual} {`));
+    assert.ok(fs.existsSync(path.join(root, 'htdocs/luci-static/sandwich/icons', actual + '.svg')));
+  }
+  assert.equal(new Set(pages.map(p => p[2])).size, pages.length);
+  assert.equal(menu.iconFor('iptables', 'status'), 'shield-check');
+  assert.equal(menu.iconFor('routesj', 'status'), 'route');
+  assert.equal(menu.iconFor('system'), 'settings');
+  assert.equal(menu.iconFor('network'), 'network');
+  assert.equal(menu.iconFor('vendor-config', 'system', 'Argon Config'), 'palette');
+  assert.equal(menu.iconFor('unknown-extension', 'services'), 'puzzle');
+});

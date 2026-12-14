@@ -55,10 +55,36 @@ return baseclass.extend({
 		});
 	},
 
-	iconFor: function(name) {
-		return ({ status: 'activity', overview: 'layout-dashboard', system: 'settings', network: 'network',
-			wireless: 'wifi', firewall: 'shield', logout: 'circle-user-round', realtime: 'activity',
-			syslog: 'logs', dmesg: 'logs', interfaces: 'ethernet-port' })[name] || 'settings';
+	iconFor: function(name, parent, title) {
+		// Match route IDs, not translated labels. A page can share its ID with
+		// a category (network/network, system/system), so context matters.
+		var categories = { status: 'activity', system: 'settings', services: 'blocks',
+			network: 'network', logout: 'log-out' };
+		if (!parent && categories[name]) return categories[name];
+		var icons = {
+			overview: 'layout-dashboard', routes: 'route', routesj: 'route', routing: 'route',
+			iptables: 'shield-check', nftables: 'shield-check', firewall: 'shield-check',
+			logs: 'scroll-text', syslog: 'scroll-text', dmesg: 'terminal',
+			processes: 'cpu', realtime: 'chart-no-axes-combined', channel_analysis: 'radio-tower',
+			system: 'server', admin: 'key-round', administration: 'key-round',
+			software: 'package', opkg: 'package', package_manager: 'package',
+			startup: 'power', crontab: 'calendar-clock', scheduled_tasks: 'calendar-clock',
+			attendedsysupgrade: 'cloud-download', auc: 'cloud-download',
+			leds: 'lightbulb', flash: 'archive', reboot: 'rotate-cw', mounts: 'hard-drive',
+			footstrap: 'paintbrush', footstrap_config: 'paintbrush',
+			argon: 'palette', argon_config: 'palette',
+			ddns: 'globe', dynamic_dns: 'globe', adblock: 'shield-ban', adblock_fast: 'shield-ban',
+			network: 'ethernet-port', interfaces: 'ethernet-port', switch: 'git-branch',
+			wireless: 'wifi', dhcp: 'list-ordered', dns: 'book-open', diagnostics: 'stethoscope',
+			sqm: 'gauge', qos: 'gauge', logout: 'log-out'
+		};
+		var key = String(name || '').toLowerCase().replace(/^luci-app-/, '').replace(/-/g, '_');
+		if (icons[key]) return icons[key];
+		// Theme configuration packages sometimes use vendor-specific route IDs.
+		var label = String(title || '').toLowerCase();
+		if (label.includes('footstrap')) return 'paintbrush';
+		if (label.includes('argon')) return 'palette';
+		return 'puzzle';
 	},
 
 	render: function(tree) {
@@ -72,7 +98,7 @@ return baseclass.extend({
 			var section = E('div', { 'class': 'sw-nav-group' });
 			if (children.length) {
 				var details = E('details', { 'open': '' }, [E('summary', {}, [
-					E('i', { 'class': 'sw-icon sw-icon-' + self.iconFor(group.name), 'aria-hidden': 'true' }), _(group.title)
+					E('i', { 'class': 'sw-icon sw-icon-' + self.iconFor(group.name, null, group.title), 'aria-hidden': 'true' }), _(group.title)
 				])]);
 				var ul = E('ul');
 				children.forEach(function(child) {
@@ -80,13 +106,13 @@ return baseclass.extend({
 					var attrs = { 'href': L.url.apply(L, groupPath.concat(child.name)), 'class': active ? 'sw-current' : '' };
 					if (active) attrs['aria-current'] = 'page';
 					ul.appendChild(E('li', {}, E('a', attrs, [
-						E('i', { 'class': 'sw-icon sw-icon-' + self.iconFor(child.name), 'aria-hidden': 'true' }), _(child.title)
+						E('i', { 'class': 'sw-icon sw-icon-' + self.iconFor(child.name, group.name, child.title), 'aria-hidden': 'true' }), _(child.title)
 					])));
 				});
 				details.appendChild(ul); section.appendChild(details);
 			} else {
 				section.appendChild(E('a', { 'href': L.url.apply(L, groupPath) }, [
-					E('i', { 'class': 'sw-icon sw-icon-' + self.iconFor(group.name), 'aria-hidden': 'true' }), _(group.title)
+					E('i', { 'class': 'sw-icon sw-icon-' + self.iconFor(group.name, null, group.title), 'aria-hidden': 'true' }), _(group.title)
 				]));
 			}
 			nav.appendChild(section);

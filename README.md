@@ -19,12 +19,12 @@ Unavailable RPC data is labelled as unavailable. Optional statistics follow the 
 
 ## Install the release bundle
 
-Build/download `dist/luci-theme-sandwich-0.1.0.tar.gz`. This is an architecture-independent **manual install archive**, not an APK. It requires an existing OpenWrt 25.12.x installation with LuCI and its Status module.
+Build/download `dist/luci-theme-sandwich-0.1.1.tar.gz`. This is an architecture-independent **manual install archive**, not an APK. It requires an existing OpenWrt 25.12.x installation with LuCI and its Status module.
 
 Copy the archive to the router, substituting its address if needed:
 
 ```sh
-scp dist/luci-theme-sandwich-0.1.0.tar.gz root@192.168.1.1:/tmp/
+scp -O dist/luci-theme-sandwich-0.1.1.tar.gz root@192.168.1.1:/tmp/
 ssh root@192.168.1.1
 ```
 
@@ -32,8 +32,8 @@ Then, on the router:
 
 ```sh
 cd /tmp
-tar -xzf luci-theme-sandwich-0.1.0.tar.gz
-sh luci-theme-sandwich-0.1.0/install.sh
+tar -xzf luci-theme-sandwich-0.1.1.tar.gz
+sh luci-theme-sandwich-0.1.1/install.sh
 ```
 
 The installer adds only theme-owned files, registers and selects the theme, saves the previous selection and reloads rpcd. Keep the existing theme installed. Refresh LuCI; use a hard refresh if cached styles remain. No network, Wi-Fi or firewall settings are changed.
