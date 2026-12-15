@@ -1,3 +1,4 @@
+{% import { stat } from 'fs'; %}
 		{% if (!blank_page): %}
 		</div>
 		<footer>
@@ -14,7 +15,12 @@
 			</span>
 			<ul class="breadcrumb pull-right" id="modemenu" style="display:none"></ul>
 		</footer>
-		<script>L.require('menu-sandwich')</script>
+		{% const asset = stat('/www/luci-static/resources/view/status/include/05_sandwich.js'); %}
+		<script>
+			// Manual bundles do not update LuCI's package-manager cache key.
+			L.env.resource_version = (L.env.resource_version || '') + '-sandwich-{{ asset?.mtime ?? 0 }}-{{ asset?.size ?? 0 }}';
+			L.require('menu-sandwich');
+		</script>
 		{% endif %}
 	</body>
 </html>

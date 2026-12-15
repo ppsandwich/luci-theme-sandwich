@@ -1,0 +1,7 @@
+{
+  "luci-theme-sandwich-config": {
+    "description": "Configure the Sandwich theme",
+    "read": { "uci": ["luci"] },
+    "write": { "uci": ["luci"] }
+  }
+}

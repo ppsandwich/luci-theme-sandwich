@@ -14,13 +14,17 @@ The repository/package identifier is `luci-theme-sandwich`; it is not displayed 
 - Local icons and system fonts; no CDN, analytics or external font requests.
 - Keyboard focus states, a skip link, labelled navigation controls and reduced-motion support.
 
-The topology reports **links**, not guessed wired client counts. It does not discover downstream switches or perform an internet reachability probe. WAN traffic aggregates distinct active upstream L3 devices; dual-stack use of the same device is counted once. It is device traffic, not a speed test. Initial samples, counter resets and gaps longer than 30 seconds show an unavailable rate rather than a false measurement. History exists only while the overview is open, for up to 60 samples.
+Bridged Ethernet expands to show unique MAC addresses learned on router Ethernet bridge ports, with hostnames and IPs where available. Its count matches that list. It starts collapsed and retains expansion across polling. Clients listed in the available Deco snapshot are excluded by MAC from both the Ethernet list and count, including cached or partial snapshots. The main Deco remains eligible; satellite Decos appear only with a fresh, online, explicitly wired backhaul report. Other devices behind switches or access points may also appear here; learned entries are not a guarantee that a device is still online. It does not discover downstream switches or perform an internet reachability probe. WAN traffic aggregates distinct active upstream L3 devices; dual-stack use of the same device is counted once. It is device traffic, not a speed test. Initial samples, counter resets and gaps longer than 30 seconds show an unavailable rate rather than a false measurement. History exists only while the overview is open, for up to 60 samples.
 
 Unavailable RPC data is labelled as unavailable. Optional statistics follow the router's hardware, installed services and access permissions. Standard LuCI details and actions remain in their native sections. CPU percentage from the mockup is not fabricated; the System section retains the actual 1/5/15-minute load averages. The prototype's static sample data is not shipped.
 
-The upstream node in the main topology shows live protocol, addresses, gateway, DNS servers, lease expiry, connection duration, device and MAC address. IPv4 and IPv6 entries are separate; unknown values display as a dash.
+The Internet node in the main topology shows live protocol, addresses, gateway, DNS servers, lease expiry, connection duration, device and MAC address. IPv4 and IPv6 entries are separate; unknown values display as a dash.
 
-The router node shows unique clients reported by Deco and local Wi-Fi, the IPv4 LAN network/subnet, individual Ethernet port status and cumulative WAN download/upload counters. Roaming and dual-stack duplicates are removed. Missing or stale client sources are labelled; these are reported clients, not a DHCP-lease estimate. Traffic totals reset with the underlying interface counters.
+The router node shows unique clients reported by Deco and local Wi-Fi, the IPv4 LAN network/subnet, individual Ethernet port status and cumulative WAN download/upload counters. Roaming and dual-stack duplicates are removed. Unavailable totals show a placeholder; numeric totals are the unique clients in the available reports, not a DHCP-lease estimate. Traffic totals reset with the underlying interface counters.
+
+The Internet card turns red when no WAN route is active. It displays “Cable disconnected” when the configured WAN Ethernet devices report no carrier, otherwise “Not connected”. No carrier can also mean the peer is powered off or the cable is faulty; it cannot identify an unplugged cable conclusively. Unknown WAN status is not marked disconnected.
+
+Enabled Dynamic DNS hostnames appear below Internet. Adblock status and its blocked-domain count appear above the client cards when Adblock is enabled. The read-only `luci.sandwich.status` RPC returns only these display fields and learned bridge MAC/port records; no DDNS credentials are sent to the browser. Restricted accounts need the `luci-theme-sandwich-status` read ACL. Missing optional services do not affect the rest of the overview.
 
 ## Deco monitoring integration
 
@@ -112,3 +116,25 @@ The approved interactive design reference is `design/mockups.html`. Production a
 ## Licences
 
 Original code uses the repository's GPL-3.0 licence. The LuCI compatibility layer retains Apache-2.0 notices. Lucide and Feather-derived icon notices are included in `root/usr/share/luci-theme-sandwich/LICENSE-Lucide`. No theme name or logo is rendered in the application chrome.
+
+## Sandwich Config
+
+Open **Settings → Sandwich Config** to choose Eucalyptus, Ocean, Clay, Ochre, Plum, Rose, Slate or Graphite; Lucide, Tabler Icons or Heroicons; a whole-number UI scale from 75–150%; and the navigation groups expanded by default. All palettes support light and dark appearance. The current navigation group always opens. Save & Apply reloads the interface with the saved settings. Preferences live in `luci.sandwich`, are shared across browsers, and survive upgrades. The toolbar light/dark preference remains per browser.
+
+Icon assets are bundled locally: the existing Lucide set, [Tabler Icons v3.31.0](https://github.com/tabler/tabler-icons/tree/v3.31.0) (outline), and [Heroicons v2.2.0](https://github.com/tailwindlabs/heroicons/tree/v2.2.0) (24px solid). Upstream MIT licences are included in the bundle. No external icon requests are made by the router UI.
+
+### Continuous WAN traffic history
+
+The `sandwich-traffic` procd service samples active default-route interface byte counters every five seconds, deduplicating shared IPv4/IPv6 devices. The dashboard reads the rolling six-hour history through its existing read-only status RPC, so it displays collected traffic immediately after opening or refreshing the page.
+
+History is stored atomically in `/tmp/sandwich-traffic.json` (RAM, bounded to approximately 4,320 samples), avoiding flash writes. It survives dashboard closure and service restarts, but resets on router reboot. Counter resets, interface changes and sampling outages appear as chart gaps. Large system-clock corrections reset the history rather than plotting invalid timestamps. The service starts automatically at boot and is removed by the manual uninstaller.
+
+Backend regression checks: `ucode tests/traffic.test.uc` on an OpenWrt router with the theme installed. Frontend and packaging checks remain `npm test` and `python3 tests/release_test.py`.
+
+### Scheduled Melbourne speed tests
+
+`sandwich-speedtest` runs a capped HTTP throughput test against Aussie Broadband's Melbourne endpoint (`server-14670.prod.hosts.ooklaserver.net:8080`, the canonical HTTPS destination advertised by `speed.mel.aussiebroadband.com.au`) every 30 minutes. Both WAN directions must have stayed below 1 Mbps over a complete, fresh 30-second observation window; otherwise that slot is skipped. Missing traffic data also prevents a test. The next slot is saved before testing to prevent restart-triggered retries.
+
+Four connections per direction transfer at most 70,000,000 download bytes and 70,000,000 upload bytes combined per test. A separate 140,000,000-byte WAN counter guard stops transfers early, reserving headroom below the 150 MB allowance for protocol overhead and in-flight traffic. Each phase runs for up to 10 seconds, plus bounded socket timeouts. This is a short, data-capped HTTP throughput estimate, so fast connections may read lower than an uncapped Ookla test. No account or private payload is sent; uploads contain generated random data. There is no fallback to another city or an uncapped test.
+
+The chart to the right of WAN traffic shows the past 24 hours (stacked below it on narrow screens), with solid download and dashed upload lines. Successful measurements are connected across busy/failed slots; only real results have markers. The Internet card shows the latest successful test speeds. Results and scheduler state live in `/tmp/sandwich-speedtest.json`, survive service restarts and clear on router reboot. The service requires `python3-light`, `python3-urllib`, `python3-logging` and `python3-openssl`. Backend tests: `python3 -m unittest discover -s tests -p 'test_speedtest.py'`.

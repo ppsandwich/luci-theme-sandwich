@@ -1,0 +1,8 @@
+{
+  "admin/system/sandwich": {
+    "title": "Sandwich Config",
+    "order": 95,
+    "action": { "type": "view", "path": "sandwich/config" },
+    "depends": { "acl": ["luci-theme-sandwich-config"] }
+  }
+}

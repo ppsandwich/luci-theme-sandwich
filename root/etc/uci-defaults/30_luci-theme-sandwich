@@ -4,4 +4,21 @@ uci -q batch <<'UCI'
 set luci.themes.Unbranded=/luci-static/sandwich
 commit luci
 UCI
+# Initialise once; preserve preferences across manual and package upgrades.
+if ! uci -q get luci.sandwich >/dev/null; then
+    uci -q batch <<'UCI'
+set luci.sandwich=theme
+set luci.sandwich.palette=eucalyptus
+set luci.sandwich.icons=lucide
+set luci.sandwich.scale=100
+set luci.sandwich.expanded='status system services network'
+commit luci
+UCI
+fi
+/etc/init.d/sandwich-traffic enable
+/etc/init.d/sandwich-traffic stop 2>/dev/null || true
+/etc/init.d/sandwich-traffic start
+/etc/init.d/sandwich-speedtest enable
+/etc/init.d/sandwich-speedtest stop 2>/dev/null || true
+/etc/init.d/sandwich-speedtest start
 exit 0

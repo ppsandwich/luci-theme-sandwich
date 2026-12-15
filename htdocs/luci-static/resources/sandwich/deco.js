@@ -78,8 +78,13 @@ return baseclass.extend({
 
 	render: function(data, state) {
 		state = state || {};
-		var panel = E('section', { 'class': 'sw-deco', 'aria-label': _('Deco mesh') });
-		var header = E('div', { 'class': 'sw-health' }, [E('h3', {}, _('Deco mesh'))]);
+		var attrs = { 'class': 'sw-deco', 'aria-label': _('Deco mesh') };
+		if (state.panelOpen === true) attrs.open = '';
+		var panel = E('details', attrs);
+		panel.addEventListener('toggle', function(event) {
+			if (event.target === panel && panel.isConnected) state.panelOpen = panel.open;
+		});
+		var header = E('summary', { 'class': 'sw-health' }, [E('h3', {}, _('Deco mesh'))]);
 		panel.appendChild(header);
 		function message(label, detail) {
 			header.appendChild(E('span', { 'class': 'sw-status sw-down' }, label));
@@ -160,7 +165,6 @@ return baseclass.extend({
 			grid.appendChild(article);
 		});
 		panel.appendChild(grid);
-		panel.appendChild(E('p', { 'class': 'sw-network-note' }, _('Deco-reported clients can include wired devices on the shared LAN. Backhaul signal describes the link between access points, not client Wi-Fi signal.')));
 		return panel;
 	}
 });

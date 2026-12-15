@@ -1,0 +1,6 @@
+{
+  "luci-theme-sandwich-status": {
+    "description": "Read WAN traffic history, bridge clients, Dynamic DNS hostnames and Adblock status for the Sandwich dashboard",
+    "read": { "ubus": { "luci.sandwich": ["status"] } }
+  }
+}

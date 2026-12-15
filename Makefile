@@ -6,7 +6,7 @@ PKG_RELEASE:=1
 PKG_LICENSE:=GPL-3.0-only Apache-2.0 ISC MIT
 
 LUCI_TITLE:=Clean, unbranded LuCI theme
-LUCI_DEPENDS:=+luci-base +luci-mod-status +luci-theme-bootstrap
+LUCI_DEPENDS:=+luci-base +luci-mod-status +luci-theme-bootstrap +rpcd-mod-ucode +ucode-mod-uci +ucode-mod-fs +ucode-mod-rtnl +ucode-mod-ubus +ucode-mod-uloop +python3-light +python3-urllib +python3-logging +python3-openssl
 LUCI_PKGARCH:=all
 
 # Keep Bootstrap installed as a recovery theme. Do not switch on upgrades.

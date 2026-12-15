@@ -72,7 +72,7 @@ return baseclass.extend({
 			attendedsysupgrade: 'cloud-download', auc: 'cloud-download',
 			leds: 'lightbulb', flash: 'archive', reboot: 'rotate-cw', mounts: 'hard-drive',
 			footstrap: 'paintbrush', footstrap_config: 'paintbrush',
-			argon: 'palette', argon_config: 'palette',
+			argon: 'palette', argon_config: 'palette', sandwich: 'palette',
 			ddns: 'globe', dynamic_dns: 'globe', adblock: 'shield-ban', adblock_fast: 'shield-ban',
 			network: 'ethernet-port', interfaces: 'ethernet-port', switch: 'git-branch',
 			wireless: 'wifi', dhcp: 'list-ordered', dns: 'book-open', diagnostics: 'stethoscope',
@@ -97,8 +97,10 @@ return baseclass.extend({
 			var children = ui.menu.getChildren(group), groupPath = [activeMode.name, group.name];
 			var section = E('div', { 'class': 'sw-nav-group' });
 			if (children.length) {
-				var details = E('details', { 'open': '' }, [E('summary', {}, [
-					E('i', { 'class': 'sw-icon sw-icon-' + self.iconFor(group.name, null, group.title), 'aria-hidden': 'true' }), _(group.title)
+				var defaults = document.documentElement.dataset.navExpanded;
+				var expanded = defaults === undefined || defaults.split(/\s+/).includes(group.name) || path[1] === group.name;
+				var details = E('details', expanded ? { 'open': '' } : {}, [E('summary', {}, [
+					E('i', { 'class': 'sw-icon sw-icon-' + self.iconFor(group.name, null, group.title), 'aria-hidden': 'true' }), group.name === 'system' ? _('Settings') : _(group.title)
 				])]);
 				var ul = E('ul');
 				children.forEach(function(child) {
@@ -112,7 +114,7 @@ return baseclass.extend({
 				details.appendChild(ul); section.appendChild(details);
 			} else {
 				section.appendChild(E('a', { 'href': L.url.apply(L, groupPath) }, [
-					E('i', { 'class': 'sw-icon sw-icon-' + self.iconFor(group.name, null, group.title), 'aria-hidden': 'true' }), _(group.title)
+					E('i', { 'class': 'sw-icon sw-icon-' + self.iconFor(group.name, null, group.title), 'aria-hidden': 'true' }), group.name === 'system' ? _('Settings') : _(group.title)
 				]));
 			}
 			nav.appendChild(section);

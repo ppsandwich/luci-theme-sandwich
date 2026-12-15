@@ -37,7 +37,7 @@ function overview(scope = {}) {
   const d = dom();
   const rpc = { declare: () => () => Promise.resolve({}) };
   const deco = load('sandwich/deco.js', { ...d, rpc });
-  const include = load('view/status/include/05_sandwich.js', { ...d, metrics, deco, rpc, ...scope, network: { getNetworks: () => Promise.resolve([]), getWifiDevices: () => Promise.resolve([]), ...scope.network } });
+  const include = load('view/status/include/05_sandwich.js', { ...d, metrics, deco, rpc, ...scope, network: { getNetworks: () => Promise.resolve([]), getWifiDevices: () => Promise.resolve([]), getHostHints: () => Promise.resolve(null), ...scope.network } });
   return { ...d, include };
 }
 
@@ -68,7 +68,7 @@ test('missing RPC data renders unavailable rather than invented values', () => {
   const { include } = overview();
   const result = include.render([null, null, null, null, null, null]);
   assert.match(result.textContent, /Unavailable/);
-  assert.match(result.textContent, /UpstreamUnavailable/);
+  assert.match(result.textContent, /InternetUnavailable/);
   assert.equal(result.querySelectorAll('.sw-stat dd')[0].textContent, '— Mbit/s');
 });
 test('topology escapes hostnames and counts unique wireless MACs', () => {
@@ -78,13 +78,13 @@ test('topology escapes hostnames and counts unique wireless MACs', () => {
   assert.equal(result.querySelectorAll('img').length, 0);
   assert.ok(result.textContent.includes(attack));
   assert.match(result.textContent, /1 associated MAC addresses/);
-  assert.match(result.textContent, /1 of 1 links active/);
+  assert.match(result.textContent, /Clients unknown/);
   assert.doesNotMatch(result.textContent, /Connected and ready|Internet online/);
 });
 test('disconnected WAN and partial station failure are explicit', () => {
   const { include } = overview();
   const result = include.render([{}, {}, [], [], [], [null]]);
-  assert.match(result.textContent, /No default route/);
+  assert.match(result.textContent, /Not connected/);
   assert.match(result.textContent, /Wi-Fi clientsUnavailable/);
 });
 test('load failures are isolated and next poll recovers', async () => {
@@ -290,7 +290,7 @@ test('Deco failure does not break native overview loading or rendering', async (
   } });
   const result = include.render(await include.load());
   assert.match(result.textContent, /Deco unavailable/);
-  assert.match(result.textContent, /No default route/);
+  assert.match(result.textContent, /Not connected/);
 });
 test('Deco dashboard ACL allows only cached status reads', () => {
   const acl = JSON.parse(fs.readFileSync(path.join(root, 'root/usr/share/rpcd/acl.d/luci-theme-sandwich-deco.json')));
@@ -303,7 +303,7 @@ test('main topology includes Deco APs and clients using the existing snapshot', 
   const snapshot = decoSnapshot();
   const result = include.render([{}, {}, [], [], [], [[]], snapshot]);
   const topology = result.querySelector('.sw-topology');
-  assert.equal(topology.querySelectorAll('.sw-mesh-ap').length, 1);
+  assert.equal(topology.querySelectorAll('.sw-mesh-topology .sw-mesh-ap').length, 1);
   assert.equal(topology.querySelectorAll('.sw-mesh-clients li').length, 1);
   assert.match(topology.textContent, /Example office/);
   assert.match(topology.textContent, /Example laptop/);
@@ -381,28 +381,28 @@ test('router node deduplicates reported clients and dual-stack WAN totals, and s
   snapshot.nodes.push({...snapshot.nodes[0], mac:'02:00:00:00:00:02'});
   const result = include.render([{}, {}, [uplink], [uplink], [wanDev, {...device('eth1'), getCarrier: () => false}],
     [[{mac:'02-00-00-00-01-01'}, {mac:'02:00:00:00:01:02'}]], snapshot, [lan]]).querySelector('.sw-node-router');
-  for (const expected of ['Total clients2 · Reported', '192.0.2.128/25', 'eth01000 Mbit/s', 'eth1No link', 'Downloaded1.00 GiB', 'Uploaded2.00 MiB'])
+  for (const expected of ['Total clients:2', '192.0.2.128/25', 'eth01000 Mbit/s', 'eth1No link', 'Downloaded:1.00 GiB', 'Uploaded:2.00 MiB'])
     assert.ok(result.textContent.includes(expected), expected);
 });
 test('router node labels stale clients and missing sources rather than inventing totals', () => {
   const { include } = overview(), snapshot = decoSnapshot();
   snapshot.state = 'partial';
   let result = include.render([{}, {}, null, null, null, null, snapshot, null]).querySelector('.sw-node-router');
-  assert.match(result.textContent, /1 · Partial data/);
-  assert.match(result.textContent, /Downloaded—/);
-  assert.match(result.textContent, /LAN subnet—/);
-  assert.match(result.textContent, /Port statusUnavailable/);
+  assert.match(result.textContent, /Total clients:1/);
+  assert.match(result.textContent, /Downloaded:—/);
+  assert.match(result.textContent, /LAN subnet:—/);
+  assert.match(result.textContent, /Port status:Unavailable/);
   snapshot.nodes[0].clients = null;
   result = include.render([{}, {}, [], [], [], [null], snapshot]).querySelector('.sw-node-router');
-  assert.match(result.textContent, /Total clientsUnavailable/);
+  assert.match(result.textContent, /Total clients:Unavailable/);
 });
 test('router totals preserve zero counters and do not include upstream addresses as LAN subnets', () => {
   const { include } = overview(), uplink = {...wan(device('eth0', 0, 0)), getIPAddrs: () => ['192.0.2.20/24']};
   const result = include.render([{}, {}, [uplink], [], [], [], {state:'disabled'}, [uplink]]).querySelector('.sw-node-router');
-  assert.match(result.textContent, /Total clients0 · Reported/);
-  assert.match(result.textContent, /Downloaded0 B/);
-  assert.match(result.textContent, /Uploaded0 B/);
-  assert.match(result.textContent, /LAN subnet—/);
+  assert.match(result.textContent, /Total clients:0/);
+  assert.match(result.textContent, /Downloaded:0 B/);
+  assert.match(result.textContent, /Uploaded:0 B/);
+  assert.match(result.textContent, /LAN subnet:—/);
 });
 
 test('router Wi-Fi branch follows radio state and preserves unknown status', async () => {
@@ -457,9 +457,307 @@ test('connector spine ends at header centres and updates after disclosure layout
   assert.equal(observers[0].disconnected, true);
 });
 
+test('Adblock stays outside the connector endpoints at every UI scale', () => {
+  for (const scale of [0.75, 1, 1.1, 1.5]) {
+    let observer;
+    class ResizeObserver {
+      constructor(callback) { this.callback = callback; this.targets = []; observer = this; }
+      observe(target) { this.targets.push(target); }
+      disconnect() {}
+    }
+    const { include, document } = overview({ ResizeObserver });
+    const result = include.render([{}, {}, [], [], [], [], decoSnapshot(), [], [false],
+      { adblock: { enabled: true, status: 'enabled' } }]);
+    document.body.append(result);
+    const branches = result.querySelector('.sw-branches');
+    const anchors = branches.querySelectorAll(':scope > .sw-node, .sw-mesh-ap > summary');
+    Object.defineProperty(branches, 'offsetHeight', { get: () => 400 });
+    branches.getBoundingClientRect = () => ({ top: 100, height: 400 * scale });
+    anchors[0].getBoundingClientRect = () => ({ top: 100 + 100 * scale, height: 80 * scale });
+    anchors[1].getBoundingClientRect = () => ({ top: 100 + 220 * scale, height: 60 * scale });
+    observer.callback();
+    assert.ok(Math.abs(parseFloat(branches.style.getPropertyValue('--sw-connector-top')) - (140)) < 0.001);
+    assert.ok(Math.abs(parseFloat(branches.style.getPropertyValue('--sw-connector-height')) - (110)) < 0.001);
+    assert.ok(Math.abs(parseFloat(branches.previousElementSibling.style.top) - (-5)) < 0.001);
+    assert.ok(observer.targets.includes(branches.querySelector('.sw-adblock')));
+    // An Adblock height change moves all headers, but is never a line endpoint.
+    anchors[0].getBoundingClientRect = () => ({ top: 100 + 180 * scale, height: 80 * scale });
+    anchors[1].getBoundingClientRect = () => ({ top: 100 + 300 * scale, height: 60 * scale });
+    observer.callback();
+    assert.ok(Math.abs(parseFloat(branches.style.getPropertyValue('--sw-connector-top')) - (220)) < 0.001);
+    assert.ok(Math.abs(parseFloat(branches.style.getPropertyValue('--sw-connector-height')) - (110)) < 0.001);
+    assert.ok(Math.abs(parseFloat(branches.previousElementSibling.style.top) - (75)) < 0.001);
+  }
+});
+
 test('overview omits the upstream badge and router explanatory note', () => {
   const { include } = overview();
   const result = include.render([{}, {}, [wan(device('wan'))], [], [], [], decoSnapshot(), [], [false]]);
   assert.equal(result.querySelector('.sw-overview > .sw-health'), null);
   assert.doesNotMatch(result.textContent, /Clients: unique reported MACs|last reported/i);
+});
+
+test('Internet distinguishes absent carrier, no route, active route and unknown status', () => {
+  const { include } = overview();
+  for (const [carrier, kind, label] of [[false, 'ethernet', 'Cable disconnected'], [true, 'ethernet', 'Not connected'], [null, 'ethernet', 'Not connected'], [false, 'wifi', 'Not connected']]) {
+    const dev = { ...device('eth0'), getCarrier: () => carrier, getType: () => kind };
+    const configured = { ...wan(dev, false), getDevice: () => dev };
+    const result = include.render([{}, {}, [], [], [], [], null, [configured]]);
+    const internet = result.querySelector('.sw-node-upstream');
+    assert.match(internet.textContent, new RegExp('Internet' + label));
+    assert.ok(internet.classList.contains('sw-internet-down'));
+  }
+  const active = include.render([{}, {}, [wan(device('eth0'))], [], [], [], null, []]);
+  assert.equal(active.querySelectorAll('.sw-internet-down').length, 0);
+  const unknown = include.render([{}, {}, null, null, [], [], null, []]);
+  assert.equal(unknown.querySelectorAll('.sw-internet-down').length, 0);
+  assert.match(unknown.querySelector('.sw-node-upstream').textContent, /Unavailable/);
+});
+
+test('optional service cards show enabled hostnames and Adblock status safely in their columns', () => {
+  const { include } = overview();
+  const render = optional => include.render([{}, {}, [], [], [device('lan1')], [], null, [], [false], optional]);
+  for (const optional of [null, {}, { ddns: {hostnames: []}, adblock: {enabled: false} }])
+    assert.equal(render(optional).querySelectorAll('.sw-service-card').length, 0);
+  const attack = '<img src=x onerror=alert(1)>';
+  const result = render({ ddns: {hostnames: ['router.example.net', 'router.example.net', attack]}, adblock: {enabled: true, status: 'enabled', blocked_domains: '334 270'} });
+  const ddns = result.querySelector('.sw-internet-column > .sw-ddns');
+  assert.equal(ddns.querySelectorAll('li').length, 2);
+  assert.ok(ddns.textContent.includes(attack));
+  assert.equal(result.querySelectorAll('img').length, 0);
+  assert.equal(result.querySelector('.sw-branches').firstElementChild.className, 'sw-service-card sw-adblock');
+  assert.match(result.querySelector('.sw-adblock').textContent, /Active334,270 domains blocked/);
+  assert.equal(result.querySelector('.sw-ethernet-clients .sw-mesh-count').textContent, 'Clients unknown');
+  assert.doesNotMatch(result.querySelector('.sw-node-router').textContent, /Reported|Partial data|full|half/);
+  assert.match(render({adblock:{enabled:true}}).querySelector('.sw-adblock').textContent, /Status unavailable/);
+  assert.match(render({adblock:{enabled:true,status:'paused',blocked_domains:0}}).querySelector('.sw-adblock').textContent, /Paused0 domains blocked/);
+});
+
+test('optional service RPC failure leaves the main overview working', async () => {
+  const { include } = overview({rpc: {declare: ({object}) => () => object === 'luci.sandwich' ? Promise.reject(Error('denied')) : Promise.resolve({})}, network: {
+    getWANNetworks: () => Promise.resolve([]), getWAN6Networks: () => Promise.resolve([]), getDevices: () => Promise.resolve([]), getWifiNetworks: () => Promise.resolve([])
+  }});
+  const data = await include.load();
+  assert.equal(data[9], null);
+  assert.match(include.render(data).textContent, /InternetNot connected/);
+});
+
+test('service RPC exposes only enabled hostnames and public Adblock display fields', () => {
+  const source = fs.readFileSync(path.join(root, 'root/usr/share/rpcd/ucode/sandwich.uc'), 'utf8').replace(/^import .*;$/gm, '');
+  const entries = [{enabled:'1',lookup_host:'router.example.net',password:'secret'}, {enabled:'0',lookup_host:'disabled.example.net'}, {enabled:'1',domain:'fallback.example.net',username:'private'}];
+  const config = { foreach: (name, type, fn) => entries.forEach(fn), get: () => '1' };
+  const make = runtime => Function('cursor','readfile','type','length','push','json','rtnl', source)(() => config, () => runtime,
+    v => Number.isInteger(v) ? 'int' : typeof v, v => v.length, (a,v) => a.push(v), JSON.parse, {const:{},request:()=>null})['luci.sandwich'].status.call();
+  const result = make('{"adblock_status":"enabled","blocked_domains":"42","private":"secret"}');
+  assert.deepEqual(result, {speedtest:null,traffic:null,ethernet:null,ddns:{hostnames:['router.example.net','fallback.example.net']},adblock:{enabled:true,status:'enabled',blocked_domains:'42'}});
+  assert.equal(make('invalid').adblock.status, null);
+  const acl = JSON.parse(fs.readFileSync(path.join(root, 'root/usr/share/rpcd/acl.d/luci-theme-sandwich-status.json')));
+  assert.deepEqual(acl['luci-theme-sandwich-status'].read, {ubus:{'luci.sandwich':['status']}});
+  assert.equal(acl['luci-theme-sandwich-status'].write, undefined);
+});
+
+test('Ethernet disclosure deduplicates learned clients, filters non-Ethernet ports and persists expansion', () => {
+  const { include, document } = overview();
+  const records = [
+    {mac:'02:00:00:00:00:01',port:'lan1'}, {mac:'02:00:00:00:00:01',port:'lan2'},
+    {mac:'02:00:00:00:00:02',port:'wlan0'}, {mac:'02:00:00:00:00:03',port:'wan'},
+    {mac:'invalid',port:'lan1'}, {mac:'02:00:00:00:00:04',port:'lan1'}
+  ];
+  const hints = {getHostnameByMACAddr: mac => mac.endsWith('01') ? '<b>Printer</b>' : null,
+    getIPAddrByMACAddr: () => '192.0.2.10', getIP6AddrByMACAddr: () => null};
+  const data = [{}, {}, [], [], [device('lan1'),device('lan2'),{...device('wan'),isBridgePort:()=>false}], [], null, [], [false], {ethernet:records}, hints];
+  let result = include.render(data); document.body.append(result);
+  let card = result.querySelector('.sw-ethernet-clients');
+  assert.equal(card.open, false);
+  assert.equal(card.querySelector('.sw-mesh-count').textContent, '2 clients');
+  assert.equal(card.querySelectorAll('.sw-mesh-clients li').length, 2);
+  assert.ok(card.textContent.includes('<b>Printer</b>'));
+  assert.equal(card.querySelectorAll('b').length, 0);
+  assert.match(card.textContent, /192.0.2.10/);
+  assert.match(card.textContent, /lan1, lan2/);
+  card.open = true; card.dispatchEvent(new document.defaultView.Event('toggle'));
+  result.remove(); result=include.render(data); document.body.append(result);
+  card=result.querySelector('.sw-ethernet-clients'); assert.equal(card.open,true);
+  card.open=false;card.dispatchEvent(new document.defaultView.Event('toggle'));
+  assert.equal(include.render(data).querySelector('.sw-ethernet-clients').open,false);
+  data[9]={ethernet:[]};
+  card=include.render(data).querySelector('.sw-ethernet-clients');
+  assert.match(card.textContent,/0 clients/);assert.match(card.textContent,/No clients learned/);
+  data[9]={ethernet:null};
+  card=include.render(data).querySelector('.sw-ethernet-clients');
+  assert.match(card.textContent,/Clients unknown/);assert.match(card.textContent,/Client list unavailable/);
+});
+
+test('Ethernet excludes all Deco client MACs from both rows and count, including cached associations', () => {
+  const { include } = overview();
+  const records = [1,2,3].map(n => ({mac:`02:00:00:00:00:0${n}`,port:'lan1'}));
+  const render = snapshot => include.render([{}, {}, [], [], [device('lan1')], [], snapshot, [], [false], {ethernet:records}]).querySelector('.sw-ethernet-clients');
+  for (const state of ['ok','partial','error']) {
+    const snapshot = {schema_version:1,state,updated_at:1,nodes:[
+      {mac:'02:00:00:00:00:03',role:'main',clients:[{mac:'02-00-00-00-00-01'},{mac:'02:00:00:00:00:02'}]},
+      {mac:'02:00:00:00:00:04',clients:[{mac:'02:00:00:00:00:01'},null,{mac:'invalid'}]},
+      {mac:'02:00:00:00:00:05',clients:null}
+    ]};
+    const card=render(snapshot);
+    assert.equal(card.querySelector('.sw-mesh-count').textContent,'1 client');
+    assert.equal(card.querySelectorAll('li').length,1);
+    assert.match(card.querySelector('li').textContent,/02:00:00:00:00:03/);
+    assert.doesNotMatch(card.textContent,/02:00:00:00:00:01|02:00:00:00:00:02/);
+  }
+  assert.equal(render(null).querySelectorAll('li').length,3);
+  const all={schema_version:1,state:'ok',nodes:[{mac:'02:00:00:00:00:04',clients:records}]};
+  assert.equal(render(all).querySelector('.sw-mesh-count').textContent,'0 clients');
+  assert.equal(render(all).querySelectorAll('li').length,0);
+});
+
+test('Ethernet keeps the main Deco but requires current wired backhaul confirmation for satellites', () => {
+  const { include } = overview(), now=Date.now()/1000;
+  const records=[1,2,3,4].map(n=>({mac:`02:00:00:00:00:0${n}`,port:'lan1'}));
+  const snapshot={schema_version:1,state:'ok',updated_at:now,nodes_updated_at:now,nodes:[
+    {mac:records[0].mac,role:'main',online:true,backhaul:[],clients:[]},
+    {mac:records[1].mac,role:'satellite',online:true,backhaul:['5GHz'],clients:[]},
+    {mac:records[2].mac,role:'satellite',online:true,backhaul:['wired'],clients:null},
+    {mac:records[3].mac,role:'satellite',online:true,clients:[]}
+  ]};
+  const render=()=>include.render([{}, {}, [], [], [device('lan1')], [], snapshot, [], [false], {ethernet:records}]).querySelector('.sw-ethernet-clients');
+  let card=render();
+  assert.equal(card.querySelector('.sw-mesh-count').textContent,'2 clients');
+  assert.match(card.textContent,/02:00:00:00:00:01/);
+  assert.match(card.textContent,/02:00:00:00:00:03/);
+  assert.doesNotMatch(card.textContent,/02:00:00:00:00:02|02:00:00:00:00:04/);
+  for(const patch of [{state:'partial'},{nodes_updated_at:now-901},{updated_at:now-181}]) {
+    const original={...snapshot};Object.assign(snapshot,patch);
+    assert.equal(render().querySelector('.sw-mesh-count').textContent,'1 client');
+    Object.assign(snapshot,original);
+  }
+  snapshot.nodes[2].online=false;
+  assert.equal(render().querySelector('.sw-mesh-count').textContent,'1 client');
+});
+
+test('detailed Deco panel starts collapsed and remembers its own disclosure state', () => {
+  const { document, deco } = decoPanel(), state = {}, data = decoSnapshot();
+  let panel=deco.render(data,state);document.body.append(panel);
+  assert.equal(panel.tagName,'DETAILS');assert.equal(panel.open,false);
+  assert.equal(panel.firstElementChild.tagName,'SUMMARY');
+  assert.doesNotMatch(panel.textContent,/Deco-reported clients can include wired devices/);
+  panel.open=true;panel.dispatchEvent(new document.defaultView.Event('toggle'));
+  panel.remove();panel=deco.render(data,state);document.body.append(panel);
+  assert.equal(panel.open,true);
+  panel.open=false;panel.dispatchEvent(new document.defaultView.Event('toggle'));
+  assert.equal(deco.render(data,state).open,false);
+  const {include}=overview();
+  const result=include.render([{}, {}, [], [], [], [], data, [], [false]]);
+  assert.doesNotMatch(result.textContent,/Internet status reflects routing|Ethernet clients are learned bridge addresses/);
+});
+
+test('navigation respects configured defaults and keeps the current group open', () => {
+  const d=dom('<nav id="sw-navigation"></nav>');
+  d.document.documentElement.dataset.navExpanded='network';
+  const children=node=>Object.entries(node.children||{}).map(([name,value])=>({name,...value}));
+  const menu=load('menu-sandwich.js',{...d,ui:{menu:{getChildren:children}},L:{env:{dispatchpath:['admin','system','sandwich'],requestpath:['admin']},url:(...p)=>'/'+p.join('/')}});
+  menu.render({children:{admin:{children:{status:{title:'Status',children:{overview:{title:'Overview'}}},system:{title:'System',children:{sandwich:{title:'Sandwich Config'}}},network:{title:'Network',children:{network:{title:'Interfaces'}}},services:{title:'Services',children:{ddns:{title:'Dynamic DNS'}}}}}}});
+  assert.deepEqual(Array.from(d.document.querySelectorAll('details'),el=>el.open),[false,true,true,false]);
+  assert.match(d.document.querySelector('a[aria-current]').textContent,/Sandwich Config/);
+  assert.equal(menu.iconFor('sandwich','system'),'palette');
+});
+
+test('config offers eight palettes, three icon libraries, validated scale and installed nav groups', async () => {
+  const fields={};let saved=0,applied=0,reloaded=0;
+  class Map {
+    section(){return {option(type,name){return fields[name]={choices:[],value(key,label){this.choices.push([key,label]);}};}};}
+    render(){return Promise.resolve('form');}
+    save(){saved++;return Promise.resolve();}
+  }
+  const config=load('view/sandwich/config.js',{view:{extend:x=>x},form:{Map},uci:{},ui:{menu:{getChildren:n=>Object.entries(n.children||{}).map(([name,value])=>({name,...value}))},changes:{apply:checked=>{assert.equal(checked,true);applied++;}}},window:{location:{reload:()=>reloaded++}}});
+  await config.render([{}, {children:{admin:{children:{system:{title:'Settings',children:{sandwich:{}}},services:{title:'Services',children:{ddns:{}}},logout:{title:'Logout'}}}}}]);
+  assert.equal(fields.palette.choices.length,8);
+  assert.deepEqual(fields.icons.choices.map(x=>x[0]),['lucide','tabler','heroicons']);
+  for(const value of ['75','100','150']) assert.equal(fields.scale.validate('',value),true);
+  for(const value of ['0','74','151','100.5','<script>']) assert.notEqual(fields.scale.validate('',value),true);
+  assert.deepEqual(fields.expanded.choices.map(x=>x[0]),['system','services']);
+  await config.handleSaveApply();assert.deepEqual([saved,applied,reloaded],[1,1,0]);
+});
+
+test('every icon library is bundled and every palette supports light and dark', () => {
+  const css=fs.readFileSync(path.join(root,'htdocs/luci-static/sandwich/preferences.css'),'utf8');postcss.parse(css);
+  const base=path.join(root,'htdocs/luci-static/sandwich');
+  for(const file of fs.readdirSync(path.join(base,'icons')).filter(f=>f.endsWith('.svg'))) {
+    for(const lib of ['tabler','heroicons']) {
+      const svg=fs.readFileSync(path.join(base,'icons-'+lib,file),'utf8');
+      assert.match(svg,/<svg/);assert.doesNotMatch(svg,/<script|https?:\/\/(?!www.w3.org)/);
+    }
+  }
+  for(const name of ['eucalyptus','ocean','clay','ochre','plum','rose','slate','graphite']) {
+    assert.ok(css.includes(`[data-palette="${name}"]:not([data-darkmode="true"])`));
+    assert.ok(css.includes(`[data-palette="${name}"][data-darkmode="true"]`));
+  }
+  const menu=JSON.parse(fs.readFileSync(path.join(root,'root/usr/share/luci/menu.d/luci-theme-sandwich.json')));
+  assert.equal(menu['admin/system/sandwich'].action.path,'sandwich/config');
+});
+
+
+test('persisted WAN history draws on the first dashboard render and preserves gaps', () => {
+  const now = Date.now();
+  const samples = [{time:now-15000,rx:10,tx:2},{time:now-10000,rx:null,tx:null},{time:now-5000,rx:20,tx:3},{time:now,rx:30,tx:4}];
+  const { include } = overview();
+  const result = include.render([{}, {}, [], [], [], [], null, [], [false], {traffic:{samples,updated_at:now}}]);
+  assert.deepEqual(include.history, samples);
+  assert.equal(result.querySelectorAll('.sw-chart svg path[d^="M"]').length, 5);
+  assert.equal((metrics.path(samples, 'rx', 30).match(/M/g) || []).length, 2);
+  assert.doesNotMatch(result.textContent, /Waiting for WAN/);
+  assert.match(result.querySelector('.sw-stats').textContent, /Download30\.0 Mbit/ );
+});
+
+test('WAN history rejects expired, invalid and unordered samples', () => {
+  const now = Date.now();
+  assert.deepEqual(metrics.history({samples:[
+    {time:now-21600001,rx:1,tx:1}, {time:now-5000,rx:2,tx:1},
+    {time:now-5000,rx:3,tx:1}, {time:now,rx:-1,tx:2}, {time:now+60000,rx:1,tx:1}
+  ]},now), [{time:now-5000,rx:2,tx:1}]);
+  assert.equal(metrics.age(21600000), '6h 0m');
+});
+
+
+test('speed-test chart sits to the right of traffic, includes single results and excludes old data', () => {
+  const { include } = overview();
+  const now = Date.now();
+  const result = include.render([{}, {}, [], [], [], [], null, [], [false], {speedtest:{status:'ok',results:[
+    {time:now-86400001,status:'ok',rx:9999,tx:9999}, {time:now-1000,status:'ok',rx:60,tx:20}
+  ]}}]);
+  const charts = result.querySelector('.sw-charts');
+  assert.equal(charts.children.length, 2);
+  assert.match(charts.children[0].textContent, /WAN traffic/);
+  assert.ok(charts.children[1].classList.contains('sw-speedtest-chart'));
+  assert.equal(charts.children[1].querySelectorAll('circle').length, 2);
+  assert.match(charts.children[1].textContent, /24 hours ago/);
+  assert.doesNotMatch(charts.children[1].textContent, /9999/);
+  assert.match(include.speedtestChart({status:'busy',results:[]}).textContent, /Skipped/);
+});
+
+test('speed tests connect successful measurements across skipped slots', () => {
+  const { include } = overview();
+  const now=Date.now();
+  const figure=include.speedtestChart({results:[
+    {time:now-3600000,status:'ok',rx:20,tx:5},
+    {time:now-1800000,status:'busy',rx:null,tx:null},
+    {time:now-1000,status:'ok',rx:30,tx:6}
+  ]});
+  const paths=figure.querySelectorAll('path');
+  assert.equal((paths[3].getAttribute('d').match(/M/g)||[]).length,1);
+  assert.equal(figure.querySelectorAll('circle').length,4);
+});
+
+
+test('Internet replaces the WAN label with the latest successful measured speeds', () => {
+  const { include } = overview();
+  const now = Date.now();
+  const result = include.render([{}, {}, [wan(device('wan'))], [], [], [], null, [], [false], {
+    speedtest: { results: [
+      {time:now-3000,status:'ok',rx:201.46,tx:40.94},
+      {time:now-1000,status:'busy',rx:null,tx:null}
+    ] }
+  }]);
+  assert.equal(result.querySelector('.sw-node-upstream > small').textContent, 'Latest: 201.5 down · 40.9 up Mbit/s');
+  assert.equal(result.querySelector('.sw-speedtest-chart strong').textContent, 'Speed tests');
+  assert.ok(Array.from(result.querySelectorAll('.sw-router-facts dt')).every(el => el.textContent.endsWith(':')));
 });

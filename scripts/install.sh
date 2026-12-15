@@ -16,6 +16,9 @@ if [ -z "$prefix" ]; then
         echo 'This installer requires OpenWrt with ucode-based LuCI installed.' >&2; exit 1;
     }
     command -v uci >/dev/null
+    python3 -c "import concurrent.futures, fcntl, http.client, ssl" || {
+        echo "Install python3-light, python3-urllib, python3-logging and python3-openssl before installing this theme." >&2; exit 1;
+    }
     case "$(. /etc/openwrt_release; printf '%s' "$DISTRIB_RELEASE")" in
         25.12.*) ;;
         *) echo 'This release targets OpenWrt 25.12.x.' >&2; exit 1 ;;
